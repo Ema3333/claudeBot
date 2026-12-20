@@ -37,7 +37,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 ::-webkit-scrollbar-thumb { background: #2a2a30; border-radius: 10px; border: 3px solid transparent; background-clip: content-box; }
 ::-webkit-scrollbar-thumb:hover { background-color: #3a3a42; }
 
-.app { display: flex; height: 100vh; overflow: hidden; }
+.app { display: flex; height: 100vh; height: 100dvh; overflow: hidden; }
 
 /* ------------------------------------------------ barra laterale */
 .sidebar {
@@ -51,6 +51,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
   gap: 14px;
 }
 .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px; font-weight: 650; font-size: 17px; letter-spacing: -.01em; }
+.brand .icon-btn { margin-left: auto; }
 .brand-mark {
   width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center;
   background: transparent;
@@ -139,6 +140,7 @@ svg.face { width: 100%; height: 100%; fill: none; stroke: none; display: block; 
 }
 .icon-btn:hover { background: var(--hover); color: var(--text); }
 .icon-btn.danger:hover { color: var(--red); }
+.back-btn { display: none; }
 
 /* ------------------------------------------------ principale */
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; }
@@ -384,14 +386,122 @@ svg.face { width: 100%; height: 100%; fill: none; stroke: none; display: block; 
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 .confirm-text { margin: 0; color: var(--muted); font-size: 14px; }
 
+/* ------------------------------------------------ accesso dal telefono (finestra sul computer) */
+.mono { font-family: var(--mono); font-size: .92em; }
+.switch-row { display: flex; align-items: center; gap: 12px; font-size: 14.5px; font-weight: 550; cursor: pointer; user-select: none; }
+.switch-row input { position: absolute; opacity: 0; pointer-events: none; }
+.switch { width: 42px; height: 24px; border-radius: 999px; background: var(--border-2); position: relative; flex: none; transition: background .15s; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #bdbdc4; transition: transform .15s, background .15s; }
+.switch-row input:checked + .switch { background: var(--green); }
+.switch-row input:checked + .switch::after { transform: translateX(18px); background: #fff; }
+.switch-row input:focus-visible + .switch { outline: 2px solid #5a5a63; outline-offset: 2px; }
+.switch-row input:disabled + .switch { opacity: .5; }
+.phone-box { display: flex; gap: 18px; align-items: flex-start; border: 1px solid var(--border); border-radius: 18px; padding: 14px; background: rgba(255, 255, 255, .015); }
+.qr { width: 172px; flex: none; background: #fff; border-radius: 14px; padding: 8px; }
+.qr svg { width: 100%; height: auto; display: block; fill: none; stroke: none; stroke-width: 1; stroke-linecap: butt; stroke-linejoin: miter; }
+.phone-steps { min-width: 0; font-size: 13.5px; color: #cfcfd5; }
+.phone-steps ol { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; }
+.phone-steps b.mono { color: var(--text); }
+.nowrap { white-space: nowrap; }
+.phone-steps ul { margin: 6px 0 0; padding-left: 1.2em; color: var(--muted); font-size: 12.5px; }
+.phone-meta { margin-top: 10px; font-size: 12.5px; color: var(--faint); }
+.phone-meta.on { color: var(--green); }
+.phone-note { font-size: 12.5px; color: var(--muted); }
+.phone-note b { color: #c4c4cb; font-weight: 600; }
+.phone-note ul { margin: 4px 0 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 3px; }
+
 @media (max-width: 760px) {
+  .two-cols { grid-template-columns: 1fr; }
+  .effort-btn span:not(.bars) { display: none; }
+}
+
+/* finestra stretta sul computer: barra laterale ridotta alle sole icone */
+@media (min-width: 641px) and (max-width: 760px) {
   .sidebar { width: 76px; padding: 14px 8px; }
+  .brand { flex-direction: column; padding: 0; }
+  .brand .icon-btn { margin: 0; }
   .brand span, .nav-text, .section-label, .new-actions .pill-btn, .conn-text, .usage-head, .usage-line span, .usage-reset { display: none; }
   .usage { padding: 8px; }
-  .effort-btn span:not(.bars) { display: none; }
   .new-actions { flex-direction: column; }
   .new-actions .pill-btn#newBotBtn { display: inline-flex; padding: 0; width: 44px; justify-content: center; font-size: 0; gap: 0; }
   .nav-item { justify-content: center; padding: 8px 0; }
   .nav-item .busy-dot, .nav-item .nav-badge { position: absolute; top: 4px; right: 6px; }
-  .two-cols { grid-template-columns: 1fr; }
+  .phone-box { flex-direction: column; align-items: center; }
+}
+
+/* ------------------------------------------------ telefono: una vista alla volta (elenco oppure chat) */
+@media (max-width: 640px) {
+  html, body { overscroll-behavior: none; }
+  body { -webkit-tap-highlight-color: transparent; }
+
+  .sidebar {
+    width: 100%; border-right: none; gap: 12px;
+    padding: calc(14px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+  }
+  .main { display: none; }
+  .app.in-chat .sidebar { display: none; }
+  .app.in-chat .main { display: flex; }
+
+  .brand { font-size: 19px; padding: 2px 8px; }
+  .new-actions .pill-btn { height: 44px; font-size: 15px; }
+  .nav-list { gap: 4px; }
+  .nav-item { padding: 10px; border-radius: 16px; }
+  .nav-item.active { background: transparent; }
+  .nav-item:active { background: var(--panel-2); }
+  .nav-item .avatar { width: 44px; height: 44px; border-radius: 14px; }
+  .nav-name { font-size: 16px; }
+  .nav-sub { font-size: 13px; }
+  .usage { border-radius: 16px; }
+
+  .back-btn { display: grid; color: var(--text); width: 40px; height: 40px; margin-right: -4px; }
+  .back-btn svg { width: 22px; height: 22px; stroke-width: 2.1; }
+  .chat-header {
+    gap: 9px;
+    padding: calc(8px + env(safe-area-inset-top)) calc(6px + env(safe-area-inset-right)) 8px calc(4px + env(safe-area-inset-left));
+  }
+  .chat-header .avatar { width: 34px; height: 34px; border-radius: 11px; }
+  .h-name { font-size: 15px; }
+  .h-sub { font-size: 12px; }
+  .h-actions { gap: 0; }
+  .h-actions .icon-btn { width: 36px; height: 40px; }
+
+  .thread { padding: 16px calc(14px + env(safe-area-inset-right)) 18px calc(14px + env(safe-area-inset-left)); }
+  .bubble { max-width: 88%; }
+  .md .code code { font-size: 12.5px; }
+  .card-actions .pill-btn { height: 42px; flex: 1; justify-content: center; font-size: 15px; }
+
+  .main.empty .hero { padding: 0 18px 18px; }
+  .hero .avatar { width: 64px; height: 64px; }
+  .hero h1 { font-size: 23px; }
+  .main.empty .composer-wrap { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+
+  .composer-wrap { padding: 6px calc(10px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left)); }
+  .composer { padding: 5px 5px 5px 16px; border-radius: 24px; gap: 6px; }
+  .composer textarea { font-size: 16px; max-height: 150px; }
+  .effort-btn { padding: 0 12px; }
+  .effort-menu { position: fixed; left: 10px; right: 10px; width: auto; bottom: calc(74px + env(safe-area-inset-bottom)); }
+  .effort-opt { padding: 11px 10px; }
+  .composer-hint { margin-top: 4px; min-height: 0; }
+  .composer-hint:empty { display: none; }
+
+  /* finestre come "foglio" che sale dal basso; 16px nei campi evita lo zoom automatico di iPhone */
+  .modal {
+    width: 100%; max-width: 100%; max-height: 92dvh; margin: auto 0 0;
+    border-radius: 24px 24px 0 0; border-bottom: none;
+  }
+  .modal.small { width: 100%; }
+  .modal-body { padding: 20px calc(18px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left)); }
+  .field input, .field select, .advanced textarea { font-size: 16px; padding: 12px 14px; }
+  .folder-row input { font-size: 15px; }
+  .modal-actions .pill-btn { flex: 1; justify-content: center; height: 46px; font-size: 15px; }
+  .phone-box { flex-direction: column; align-items: center; }
+}
+
+/* schermi touch: niente effetti "hover" che restano accesi dopo il tocco */
+@media (hover: none) {
+  .nav-item:hover, .pill-btn:hover, .icon-btn:hover, .chip:hover, .effort-btn:hover, .effort-opt:hover { background: transparent; }
+  .pill-btn.primary:hover { background: var(--accent); opacity: 1; }
+  .pill-btn.danger:hover { background: #3a1517; }
+  .effort-opt.on:hover { background: var(--panel-2); }
+  .icon-btn:hover { color: var(--muted); }
 }

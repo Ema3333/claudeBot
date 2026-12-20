@@ -13,23 +13,6 @@ Il programma non è firmato digitalmente: al primo avvio Windows può mostrare "
 
 I bot e le chat vengono salvati in `%APPDATA%\ClaudeBot\data`: restano anche se disinstalli o aggiorni il programma.
 
-## Usarlo dal telefono
-
-I bot lavorano sempre sul computer (servono le sue cartelle e il login di Claude Code): il telefono è un telecomando per scrivere ai bot, seguire il lavoro, consentire o negare i permessi e fermarli.
-
-1. Sul computer, in ClaudeBot, clicca l'icona del telefono in alto nella barra laterale, accanto alla scritta ClaudeBot (o il pulsante **Usa dal telefono** nella schermata di benvenuto), e attiva **Consenti l'accesso dal telefono**.
-2. Inquadra il QR code con la fotocamera del telefono e apri il link. In alternativa apri nel browser del telefono l'indirizzo mostrato (es. `http://192.168.1.20:47778`) e scrivi il codice.
-3. Per averlo come un'app: dal menu del browser (su iPhone dal tasto Condividi) scegli **Aggiungi a schermata Home**.
-
-Il telefono resta collegato anche dopo aver chiuso il browser o riavviato ClaudeBot. Sul telefono l'interfaccia mostra una schermata alla volta: l'elenco dei bot e dei gruppi, oppure la chat (si torna indietro con la freccia o con il tasto Indietro del telefono). Le cartelle si scrivono a mano, perché **Sfoglia** aprirebbe la finestra sul computer.
-
-Da sapere:
-- Computer e telefono devono essere sulla stessa rete Wi-Fi, con il computer acceso e ClaudeBot aperto.
-- La prima volta Windows può chiedere se consentire a ClaudeBot l'accesso alla rete: scegli *Reti private*. Se il telefono non si collega, controlla che in Windows la rete Wi-Fi sia impostata come *Privata* e che il firewall non blocchi ClaudeBot.
-- Il collegamento non è cifrato (http): usalo sulla rete di casa, non su Wi-Fi pubblici. Il codice è come una password; **Cambia codice** scollega tutti i telefoni.
-- L'accesso è spento finché non lo attivi; disattivandolo si chiude subito.
-- Le notifiche di sistema non funzionano sul telefono (il browser le permette solo su siti https): il numero di permessi in attesa compare nel titolo della pagina.
-
 ## Per chi modifica il codice
 
 Serve [Node.js](https://nodejs.org) 20 o più recente; la prima volta `npm install`.
@@ -57,12 +40,11 @@ Serve [Node.js](https://nodejs.org) 20 o più recente; la prima volta `npm insta
 - `server.js`: avvio della versione da browser.
 - `scripts/build-win.mjs`: crea l'installatore.
 - `lib/agents.js`: esegue gli agenti con il [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview) e dà al coordinatore gli strumenti `list_team`, `assign_task`, `wait_for_tasks`, `task_status`.
-- `lib/remote.js`: accesso dal telefono: secondo server sulla rete locale (porta 47778), acceso solo su richiesta, con codice segreto, QR code e pagina di collegamento.
 - `lib/usage.js`: legge l'utilizzo del piano Claude (gli stessi dati del comando `/usage` di Claude Code; nell'SDK questa funzione è ancora sperimentale).
-- `lib/store.js`: salva bot, gruppi e chat in `data/` (file JSON) e le impostazioni (accesso dal telefono) in `data/settings.json`.
+- `lib/store.js`: salva bot, gruppi e chat in `data/` (file JSON).
 - `public/`: interfaccia (HTML, CSS e JavaScript senza build).
 
-Variabili utili: `PORT` (porta della versione da browser, predefinita 3777), `CLAUDEBOT_REMOTE_PORT` (porta per il telefono, predefinita 47778), `CLAUDEBOT_DATA` (cartella dei dati), `npm run dev` per riavviare il server da browser a ogni modifica.
+Variabili utili: `PORT` (porta della versione da browser, predefinita 3777), `CLAUDEBOT_DATA` (cartella dei dati), `npm run dev` per riavviare il server da browser a ogni modifica.
 
 ## Da sapere
 

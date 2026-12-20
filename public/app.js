@@ -18,13 +18,7 @@ const S = {
   messages: [],
   nodes: new Map(), // id messaggio -> elemento
   connected: false,
-  remote: false, // pagina aperta dal telefono (attraverso l'accesso remoto)
 };
-
-// Schermo stretto (telefono): una vista alla volta, l'elenco dei bot oppure la chat.
-const phoneLayout = window.matchMedia('(max-width: 640px)');
-// Tastiera touch: Invio va a capo, si manda con il pulsante.
-const touchInput = window.matchMedia('(pointer: coarse)');
 
 
 const TOOL_LABELS = {
@@ -60,7 +54,6 @@ async function api(method, url, body) {
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => ({}));
-  if (res.status === 401 && S.remote) location.reload(); // telefono scollegato: torna la pagina del codice
   if (!res.ok) throw new Error(data.error || `Errore ${res.status}`);
   return data;
 }
@@ -130,7 +123,7 @@ function navItem(item, sub) {
   if (waiting) li.append(el('span', 'nav-badge', String(waiting)));
   else if (S.status.busy[item.id]) li.append(el('span', 'busy-dot'));
   li.title = item.description || item.name;
-  li.onclick = () => openChat(item.id);
+  li.onclick = () => selectChat(item.id);
   return li;
 }
 
@@ -152,53 +145,11 @@ async function selectChat(id) {
     S.messages = msgs;
     renderThread();
     scrollBottom(true);
-    if (!phoneLayout.matches) $('#input').focus();
+    $('#input').focus();
   } catch (e) {
     console.error(e);
   }
 }
-
-// ------------------------------------------------------------------ navigazione sul telefono
-
-let chatInHistory = false; // la chat aperta ha una voce nella cronologia (il tasto Indietro del telefono torna all'elenco)
-
-/** Apre una chat; sul telefono passa dalla vista elenco alla vista chat. */
-function openChat(id) {
-  if (id !== S.current) selectChat(id);
-  showChatView();
-}
-
-function showChatView() {
-  if (!phoneLayout.matches || !S.current) return;
-  const app = $('.app');
-  if (!app.classList.contains('in-chat')) {
-    app.classList.add('in-chat');
-    if (!chatInHistory) {
-      history.pushState({ claudebotChat: true }, '');
-      chatInHistory = true;
-    }
-  }
-  scrollBottom(true);
-}
-
-function showListView() {
-  $('.app').classList.remove('in-chat');
-  $('#effortMenu').hidden = true;
-  renderSidebar();
-}
-
-$('#backBtn').onclick = () => {
-  if (chatInHistory) history.back(); // popstate riporta all'elenco
-  else showListView();
-};
-window.addEventListener('popstate', () => {
-  chatInHistory = false;
-  if ($('.app').classList.contains('in-chat')) showListView();
-});
-// girando il telefono o allargando la finestra si esce dalla vista a schermo singolo
-phoneLayout.addEventListener('change', () => {
-  if (!phoneLayout.matches) $('.app').classList.remove('in-chat');
-});
 
 function renderWelcome() {
   const main = $('#main');
@@ -218,11 +169,6 @@ function renderWelcome() {
   const b1 = el('button', 'pill-btn primary', '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Crea un bot');
   b1.onclick = () => openBotDialog();
   a.append(b1);
-  if (!S.remote) {
-    const b3 = el('button', 'pill-btn', '<svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg>Usa dal telefono');
-    b3.onclick = () => openPhoneDialog();
-    a.append(b3);
-  }
   if (S.bots.length) {
     const b2 = el('button', 'pill-btn', 'Crea un gruppo');
     b2.onclick = () => openGroupDialog();
@@ -458,7 +404,7 @@ function renderTask(m) {
   }
   if (bot) {
     const go = el('button', 'link-btn', `Apri la chat di ${esc(bot.name)} →`);
-    go.onclick = () => openChat(bot.id);
+    go.onclick = () => selectChat(bot.id);
     node.append(go);
   }
   return node;
@@ -506,44 +452,27 @@ function updateBusyUi() {
   const hint = $('#composerHint');
   if (S.status.waiting[S.current]) hint.textContent = 'In attesa del tuo permesso qui sopra.';
   else if (busy) hint.textContent = 'Sta lavorando… puoi scrivere: il messaggio va in coda.';
-  else hint.textContent = touchInput.matches ? '' : 'Invio per mandare · Maiusc+Invio per andare a capo';
+  else hint.textContent = 'Invio per mandare · Maiusc+Invio per andare a capo';
   updateTyping();
-}
-
-// Nel titolo della scheda (e del telefono) il numero di permessi in attesa.
-function updateTitle() {
-  const n = Object.values(S.status.waiting || {}).reduce((a, b) => a + b, 0);
-  document.title = n ? `(${n}) ClaudeBot` : 'ClaudeBot';
 }
 
 // ------------------------------------------------------------------ WebSocket
 
-let socket = null;
-let retryTimer = null;
 function connect() {
-  clearTimeout(retryTimer);
-  const ws = (socket = new WebSocket(`ws://${location.host}/ws`));
+  const ws = new WebSocket(`ws://${location.host}/ws`);
   ws.onopen = () => {
     S.connected = true;
     $('#conn').classList.add('ok');
-    $('.conn-text').textContent = S.remote ? 'Collegato al computer' : 'Connesso';
+    $('.conn-text').textContent = 'Connesso';
   };
-  ws.onclose = (ev) => {
-    if (socket !== ws) return;
+  ws.onclose = () => {
     S.connected = false;
-    // telefono scollegato dal computer (codice cambiato o accesso disattivato)
-    if (ev.code === 4001) return location.reload();
     $('#conn').classList.remove('ok');
-    $('.conn-text').textContent = S.remote ? 'Computer non raggiungibile… riprovo' : 'Riconnessione…';
-    retryTimer = setTimeout(connect, 1500);
+    $('.conn-text').textContent = 'Riconnessione…';
+    setTimeout(connect, 1500);
   };
   ws.onmessage = (ev) => handleEvent(JSON.parse(ev.data));
 }
-// Il telefono chiude le connessioni delle app in secondo piano: quando torni, si ricollega subito.
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible') return;
-  if (!socket || socket.readyState === WebSocket.CLOSED || socket.readyState === WebSocket.CLOSING) connect();
-});
 
 // Notifiche di sistema quando un bot finisce o chiede un permesso mentre guardi altro.
 function maybeNotify(e) {
@@ -565,7 +494,7 @@ function maybeNotify(e) {
   const n = new Notification(title, { body: String(body || '').replace(/[*`#>_]/g, '').slice(0, 180), silent: false, tag: `${e.chatId}-${m.id}` });
   n.onclick = () => {
     window.focus();
-    openChat(e.chatId);
+    selectChat(e.chatId);
     n.close();
   };
 }
@@ -580,22 +509,18 @@ function handleEvent(e) {
       S.status = e.state.status;
       const lost = S.current && !entity(S.current);
       renderSidebar();
-      updateTitle();
       if (firstState || lost) {
         firstState = false;
-        if (lost) showListView();
         selectChat((!lost && S.current) || S.bots[0]?.id || S.groups[0]?.id || null);
       } else if (S.current) {
         renderHeader();
         if (!S.messages.length) renderHero();
-        // dopo una riconnessione (es. il telefono era in standby) ricarica i messaggi se sono cambiati
-        const id = S.current;
-        api('GET', `/api/chats/${id}/messages`).then((msgs) => {
-          if (S.current === id && JSON.stringify(msgs) !== JSON.stringify(S.messages)) {
-            const stick = nearBottom();
+        // dopo una riconnessione ricarica i messaggi
+        api('GET', `/api/chats/${S.current}/messages`).then((msgs) => {
+          if (msgs.length !== S.messages.length) {
             S.messages = msgs;
             renderThread();
-            if (stick) scrollBottom(true);
+            scrollBottom(true);
           }
         }).catch(() => {});
       } else renderWelcome();
@@ -605,7 +530,6 @@ function handleEvent(e) {
       const prevPending = S.status.pendingPermissions || [];
       S.status = { busy: e.busy, waiting: e.waiting, pendingPermissions: e.pendingPermissions };
       renderSidebar();
-      updateTitle();
       if (S.current) updateBusyUi();
       // le richieste di permesso scadute o risposte cambiano aspetto
       for (const id of prevPending) {
@@ -657,11 +581,6 @@ function handleEvent(e) {
       renderThread();
       break;
     }
-    case 'remote_clients': {
-      phone.clients = e.count;
-      renderPhoneClients();
-      break;
-    }
   }
 }
 
@@ -675,7 +594,7 @@ function autoGrow() {
 }
 input.addEventListener('input', autoGrow);
 input.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !touchInput.matches) {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
     e.preventDefault();
     $('#composer').requestSubmit();
   }
@@ -708,27 +627,11 @@ document.addEventListener('click', (e) => {
   const btn = e.target.closest('.copy');
   if (!btn) return;
   const code = btn.closest('.code')?.querySelector('code')?.textContent || '';
-  copyText(code).then(() => {
+  navigator.clipboard.writeText(code).then(() => {
     btn.textContent = 'Copiato';
     setTimeout(() => (btn.textContent = 'Copia'), 1200);
   });
 });
-
-// Sul telefono la pagina è in http (non "sicura"): lì navigator.clipboard non esiste e si usa il metodo vecchio.
-function copyText(text) {
-  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
-  return new Promise((resolve, reject) => {
-    const t = el('textarea');
-    t.value = text;
-    t.setAttribute('readonly', '');
-    t.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
-    document.body.append(t);
-    t.select();
-    const ok = document.execCommand('copy');
-    t.remove();
-    ok ? resolve() : reject(new Error('Copia non riuscita'));
-  });
-}
 
 // ------------------------------------------------------------------ azioni intestazione
 
@@ -913,7 +816,7 @@ function openBotDialog(bot = null) {
   botIcon.set(bot?.icon || randomAvatar(), !bot);
   updBotHelp();
   $('#botDialog').showModal();
-  if (!phoneLayout.matches) botForm.name.focus();
+  botForm.name.focus();
 }
 
 botForm.addEventListener('submit', async (e) => {
@@ -932,7 +835,7 @@ botForm.addEventListener('submit', async (e) => {
     $('#botDialog').close();
     if (!editingBot) {
       if (!entity(saved.id)) S.bots.push(saved);
-      openChat(saved.id);
+      selectChat(saved.id);
     }
   } catch (err) {
     $('#botError').textContent = err.message;
@@ -981,7 +884,7 @@ function openGroupDialog(group = null) {
   renderMemberPicker();
   updGroupHelp();
   $('#groupDialog').showModal();
-  if (!phoneLayout.matches) groupForm.name.focus();
+  groupForm.name.focus();
 }
 
 groupForm.addEventListener('submit', async (e) => {
@@ -1002,7 +905,7 @@ groupForm.addEventListener('submit', async (e) => {
     $('#groupDialog').close();
     if (!editingGroup) {
       if (!entity(saved.id)) S.groups.push(saved);
-      openChat(saved.id);
+      selectChat(saved.id);
     }
   } catch (err) {
     $('#groupError').textContent = err.message;
@@ -1107,94 +1010,5 @@ setInterval(renderUsage, 30_000);
 $('#newBotBtn').onclick = () => openBotDialog();
 $('#newGroupBtn').onclick = () => openGroupDialog();
 
-// ------------------------------------------------------------------ accesso dal telefono (finestra sul computer)
-
-const phone = { info: null, clients: 0 };
-
-function renderPhoneClients() {
-  const box = $('#phoneClients');
-  if (!box) return;
-  const n = phone.clients;
-  box.textContent = n ? `${n === 1 ? 'Un telefono collegato' : `${n} telefoni collegati`} in questo momento.` : 'Nessun telefono collegato in questo momento.';
-  box.classList.toggle('on', n > 0);
-}
-
-function renderPhone() {
-  const i = phone.info;
-  if (!i) return;
-  $('#phoneEnabled').checked = i.enabled;
-  $('#phoneError').textContent = i.error || (i.enabled && !i.addresses.length ? 'Questo computer non sembra collegato a una rete: collegalo al Wi-Fi.' : '');
-  const show = i.enabled && i.running && i.addresses.length > 0;
-  $('#phoneBox').hidden = !show;
-  $('#phoneNewCode').hidden = !i.enabled;
-  if (!show) return;
-  // SVG generato dal nostro server (libreria qrcode), non da testo dell'utente
-  $('#phoneQr').innerHTML = i.qr || '';
-  $('#phoneUrl').textContent = i.addresses[0].url;
-  $('#phoneCode').textContent = i.code;
-  const others = i.addresses.slice(1);
-  $('#phoneOther').hidden = !others.length;
-  $('#phoneAddrs').replaceChildren(
-    ...others.map((a) => {
-      const li = el('li');
-      li.textContent = `${a.url}  (${a.name})`;
-      return li;
-    }),
-  );
-  phone.clients = i.clients;
-  renderPhoneClients();
-}
-
-async function openPhoneDialog() {
-  $('#phoneError').textContent = '';
-  $('#phoneDialog').showModal();
-  try {
-    phone.info = await api('GET', '/api/remote');
-    renderPhone();
-  } catch (err) {
-    $('#phoneError').textContent = err.message;
-  }
-}
-
-$('#phoneBtn').onclick = () => openPhoneDialog();
-$('#phoneEnabled').onchange = async (e) => {
-  const box = e.currentTarget;
-  box.disabled = true;
-  try {
-    phone.info = await api('POST', '/api/remote', { enabled: box.checked });
-    renderPhone();
-  } catch (err) {
-    $('#phoneError').textContent = err.message;
-  } finally {
-    box.disabled = false;
-  }
-};
-$('#phoneNewCode').onclick = async () => {
-  $('#phoneDialog').close();
-  const ok = await confirmBox(
-    'Cambia codice',
-    'Tutti i telefoni collegati verranno scollegati e dovranno inquadrare il nuovo QR code.',
-    'Cambia codice',
-  );
-  if (ok) phone.info = await api('POST', '/api/remote/new-code').catch((err) => ({ ...phone.info, error: err.message }));
-  $('#phoneDialog').showModal();
-  renderPhone();
-};
-
-// ------------------------------------------------------------------ avvio
-
-async function start() {
-  try {
-    S.remote = (await api('GET', '/api/client')).remote;
-  } catch {}
-  document.body.classList.toggle('remote', S.remote);
-  // sul telefono non si può aprire la finestra "Sfoglia" del computer: il percorso si scrive a mano
-  for (const b of document.querySelectorAll('[data-pick]')) b.hidden = S.remote;
-  for (const i of document.querySelectorAll('input[name="cwd"]')) {
-    if (S.remote) i.placeholder = 'Percorso sul computer, es. C:\\Progetti\\sito';
-  }
-  $('#phoneBtn').hidden = S.remote;
-  autoGrow();
-  connect();
-}
-start();
+autoGrow();
+connect();

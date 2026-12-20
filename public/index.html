@@ -2,16 +2,9 @@
 <html lang="it">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-  <!-- le regole di sicurezza (Content-Security-Policy) le manda il server: vedi lib/server.js -->
-  <meta name="theme-color" content="#0b0b0c">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="ClaudeBot">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' ws://localhost:* ws://127.0.0.1:*; object-src 'none'; base-uri 'none'; frame-ancestors 'none'">
   <title>ClaudeBot</title>
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='6' y='6' width='88' height='88' rx='32' fill='%23f4f4f5'/><circle cx='36' cy='48' r='7' fill='%230b0b0c'/><circle cx='64' cy='48' r='7' fill='%230b0b0c'/></svg>">
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -22,9 +15,6 @@
       <div class="brand">
         <div class="brand-mark"><svg class="face" viewBox="0 0 100 100"><rect x="6" y="6" width="88" height="88" rx="32" fill="#f4f4f5"/><circle cx="36" cy="48" r="7" fill="#0b0b0c"/><circle cx="64" cy="48" r="7" fill="#0b0b0c"/></svg></div>
         <span>ClaudeBot</span>
-        <button class="icon-btn" id="phoneBtn" type="button" title="Usa ClaudeBot dal telefono" hidden>
-          <svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg>
-        </button>
       </div>
 
       <div class="new-actions">
@@ -57,9 +47,6 @@
     <!-- ============ area principale ============ -->
     <main class="main" id="main">
       <header class="chat-header" id="chatHeader" hidden>
-        <button class="icon-btn back-btn" id="backBtn" type="button" title="Indietro">
-          <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
-        </button>
         <div class="avatar" id="hAvatar"></div>
         <div class="h-text">
           <div class="h-name" id="hName"></div>
@@ -251,52 +238,6 @@
       <div class="modal-actions">
         <button class="pill-btn" value="no">Annulla</button>
         <button class="pill-btn danger" value="yes" id="confirmYes">Conferma</button>
-      </div>
-    </form>
-  </dialog>
-
-  <!-- ============ accesso dal telefono (solo sul computer) ============ -->
-  <dialog class="modal" id="phoneDialog">
-    <form method="dialog" class="modal-body">
-      <h2>Usa ClaudeBot dal telefono</h2>
-      <p class="confirm-text">Il telefono diventa un telecomando: i bot continuano a lavorare su questo computer, con le sue cartelle e il tuo account Claude. Tieni il computer acceso con ClaudeBot aperto, sulla stessa rete Wi-Fi del telefono.</p>
-
-      <label class="switch-row">
-        <input type="checkbox" id="phoneEnabled">
-        <span class="switch"></span>
-        <span>Consenti l'accesso dal telefono</span>
-      </label>
-
-      <p class="form-error" id="phoneError"></p>
-
-      <div class="phone-box" id="phoneBox" hidden>
-        <div class="qr" id="phoneQr"></div>
-        <div class="phone-steps">
-          <ol>
-            <li>Inquadra il QR code con la fotocamera del telefono e apri il link.</li>
-            <li>Oppure apri nel browser del telefono<br><b class="mono nowrap" id="phoneUrl"></b><br>e scrivi il codice <b class="mono nowrap" id="phoneCode"></b></li>
-            <li>Per averlo come un'app: dal menu del browser (su iPhone dal tasto Condividi) scegli <i>Aggiungi a schermata Home</i>.</li>
-          </ol>
-          <div class="phone-meta" id="phoneClients"></div>
-          <details class="advanced" id="phoneOther" hidden>
-            <summary>Altri indirizzi di questo computer</summary>
-            <ul class="mono" id="phoneAddrs"></ul>
-          </details>
-        </div>
-      </div>
-
-      <div class="phone-note">
-        <b>Da sapere</b>
-        <ul>
-          <li>La prima volta Windows può chiedere se consentire a ClaudeBot l'accesso alla rete: scegli <i>Reti private</i>.</li>
-          <li>Il collegamento non è cifrato (http): usalo sulla rete di casa, non su Wi-Fi pubblici. Il codice è come una password: non condividerlo.</li>
-          <li>Se perdi il telefono o hai mostrato il codice a qualcuno, premi <i>Cambia codice</i>: tutti i telefoni vengono scollegati.</li>
-        </ul>
-      </div>
-
-      <div class="modal-actions">
-        <button type="button" class="pill-btn" id="phoneNewCode" hidden>Cambia codice</button>
-        <button class="pill-btn primary" value="close">Fatto</button>
       </div>
     </form>
   </dialog>

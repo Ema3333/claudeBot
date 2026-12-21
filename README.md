@@ -43,6 +43,7 @@ Serve [Node.js](https://nodejs.org) 20 o più recente; la prima volta `npm insta
 - `server.js`: avvio della versione da browser.
 - `scripts/build-win.mjs`: crea l'installatore.
 - `lib/agents.js`: esegue gli agenti con il [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview) e dà al coordinatore gli strumenti `list_team`, `assign_task`, `wait_for_tasks`, `task_status`.
+- `lib/engine.js`: sceglie il motore degli agenti: il Claude Code installato sul PC, che si aggiorna da solo e porta gli ultimi modelli, oppure quello incluso nell'SDK se il primo manca o è più vecchio.
 - `lib/usage.js`: legge l'utilizzo del piano Claude (gli stessi dati del comando `/usage` di Claude Code; nell'SDK questa funzione è ancora sperimentale).
 - `lib/store.js`: salva bot, gruppi e chat in `data/` (file JSON; la chat di un bot in un gruppo è `<gruppo>~<bot>.json`).
 - `public/`: interfaccia (HTML, CSS e JavaScript senza build).

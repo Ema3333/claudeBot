@@ -95,9 +95,9 @@ function avatar(icon, cls = '') {
 
 const MODEL_LABELS = { opus: 'Opus', sonnet: 'Sonnet', haiku: 'Haiku', fable: 'Fable', '': 'Predefinito' };
 const MODELS = [
-  ['opus', 'Il più capace: per codice e compiti complessi'],
-  ['sonnet', 'Veloce e bravo: consuma meno di Opus'],
   ['haiku', 'Il più rapido ed economico, per compiti semplici'],
+  ['sonnet', 'Veloce e bravo: consuma meno di Opus'],
+  ['opus', 'Il più capace: per codice e compiti complessi'],
   ['fable', 'Modello della famiglia Fable'],
   ['', 'Lascia decidere a Claude Code'],
 ];

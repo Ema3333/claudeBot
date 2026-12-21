@@ -94,6 +94,13 @@ function avatar(icon, cls = '') {
 }
 
 const MODEL_LABELS = { opus: 'Opus', sonnet: 'Sonnet', haiku: 'Haiku', fable: 'Fable', '': 'Predefinito' };
+const MODELS = [
+  ['opus', 'Il più capace: per codice e compiti complessi'],
+  ['sonnet', 'Veloce e bravo: consuma meno di Opus'],
+  ['haiku', 'Il più rapido ed economico, per compiti semplici'],
+  ['fable', 'Modello della famiglia Fable'],
+  ['', 'Lascia decidere a Claude Code'],
+];
 
 /** "claude-opus-5-5" → "Opus 5.5"; un alias ("sonnet") → "Sonnet". */
 function modelName(id) {
@@ -1139,11 +1146,43 @@ function renderModel() {
   const chip = $('#modelChip');
   chip.innerHTML = `<svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.4L20 10l-5.8 1.6L12 17l-2.2-5.4L4 10l5.8-1.6z"/></svg><span>${esc(label)}</span>`;
   chip.title = info.isGroup
-    ? `Modello del coordinatore: ${label} (i bot usano il proprio). Clic per cambiarlo.`
-    : `Modello di ${info.item.name}: ${label} (vale in tutti i suoi gruppi). Clic per cambiarlo.`;
+    ? `Modello del coordinatore: ${label} (i bot usano il proprio)`
+    : `Modello di ${info.item.name}: ${label} (vale in tutti i suoi gruppi)`;
+
+  const menu = $('#modelMenu');
+  menu.replaceChildren(el('div', 'effort-title', info.isGroup ? 'Modello del coordinatore' : 'Modello'));
+  for (const [key, desc] of MODELS) {
+    const b = el('button', `effort-opt${key === alias ? ' on' : ''}`);
+    b.type = 'button';
+    b.innerHTML = `<span class="eo-text"><b>${esc(MODEL_LABELS[key])}</b><small>${esc(desc)}</small></span>`;
+    b.onclick = async () => {
+      menu.hidden = true;
+      if (key === alias) return;
+      info.item.model = key;
+      renderModel();
+      try {
+        await api('PATCH', `/api/${info.isGroup ? 'groups' : 'bots'}/${info.item.id}`, { model: key });
+      } catch (err) {
+        info.item.model = alias;
+        renderModel();
+        alertInline(err.message);
+      }
+    };
+    menu.append(b);
+  }
 }
 
-$('#modelChip').onclick = () => $('#editBtn').click();
+$('#modelChip').onclick = (e) => {
+  e.stopPropagation();
+  $('#effortMenu').hidden = true;
+  $('#modelMenu').hidden = !$('#modelMenu').hidden;
+};
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('#model')) $('#modelMenu').hidden = true;
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') $('#modelMenu').hidden = true;
+});
 
 // ------------------------------------------------------------------ ragionamento
 
@@ -1184,6 +1223,7 @@ function renderEffort() {
 
 $('#effortBtn').onclick = (e) => {
   e.stopPropagation();
+  $('#modelMenu').hidden = true;
   $('#effortMenu').hidden = !$('#effortMenu').hidden;
 };
 document.addEventListener('click', (e) => {

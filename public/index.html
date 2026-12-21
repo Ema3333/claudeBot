@@ -74,7 +74,10 @@
         <form class="composer" id="composer">
           <textarea id="input" rows="1" placeholder="Scrivi un messaggio…" autocomplete="off"></textarea>
           <div class="composer-actions">
-            <button class="effort-btn model-chip" id="modelChip" type="button" title="Modello"></button>
+            <div class="effort" id="model">
+              <button class="effort-btn model-chip" id="modelChip" type="button" title="Modello"></button>
+              <div class="effort-menu" id="modelMenu" hidden></div>
+            </div>
             <div class="effort" id="effort">
               <button class="effort-btn" id="effortBtn" type="button" title="Intensità di ragionamento"></button>
               <div class="effort-menu" id="effortMenu" hidden></div>

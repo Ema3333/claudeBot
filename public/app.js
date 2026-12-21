@@ -1,5 +1,5 @@
 import { renderMarkdown, esc } from './markdown.js';
-import { SHAPES, COLORS, EYES, isAvatar, parseAvatar, avatarString, randomAvatar, avatarSvg } from './avatars.js';
+import { SHAPES, COLORS, isAvatar, parseAvatar, avatarString, randomAvatar, avatarSvg } from './avatars.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const el = (tag, cls, html) => {
@@ -18,6 +18,7 @@ const S = {
   messages: [],
   nodes: new Map(), // id messaggio -> elemento
   connected: false,
+  collapsed: new Set(JSON.parse(localStorage.getItem('claudebot.collapsed') || '[]')), // gruppi chiusi nella barra
 };
 
 
@@ -60,9 +61,23 @@ async function api(method, url, body) {
 
 // ------------------------------------------------------------------ utilità
 
-const isGroup = (id) => S.groups.some((g) => g.id === id);
-const entity = (id) => S.bots.find((b) => b.id === id) || S.groups.find((g) => g.id === id);
+// Le chat esistono solo nei gruppi: "<gruppo>" è il coordinatore, "<gruppo>~<bot>" un membro.
+const memberChatId = (groupId, botId) => `${groupId}~${botId}`;
+const findBot = (id) => S.bots.find((b) => b.id === id);
+const membersOf = (g) => g.memberIds.map(findBot).filter(Boolean);
 const folderName = (p) => (p || '').split(/[\\/]/).filter(Boolean).pop() || p || '';
+
+/** { group, item, isGroup } per la chat del coordinatore, { group, bot, item } per un membro; null se non esiste. */
+function chatInfo(id) {
+  if (!id) return null;
+  const [gid, bid] = id.split('~');
+  const group = S.groups.find((g) => g.id === gid);
+  if (!group) return null;
+  if (bid === undefined) return { id, group, item: group, isGroup: true };
+  const bot = findBot(bid);
+  if (!bot || !group.memberIds.includes(bid)) return null;
+  return { id, group, bot, item: bot, isGroup: false };
+}
 
 function avatar(icon, cls = '') {
   const a = el('div', `avatar ${cls}`);
@@ -76,6 +91,17 @@ function avatar(icon, cls = '') {
     a.append(img);
   } else a.textContent = icon;
   return a;
+}
+
+const MODEL_LABELS = { opus: 'Opus', sonnet: 'Sonnet', haiku: 'Haiku', fable: 'Fable', '': 'Predefinito' };
+
+/** "claude-opus-5-5" → "Opus 5.5"; un alias ("sonnet") → "Sonnet". */
+function modelName(id) {
+  if (!id) return '';
+  const m = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?/.exec(id);
+  if (!m) return MODEL_LABELS[id] ?? id;
+  const fam = m[1][0].toUpperCase() + m[1].slice(1);
+  return `${fam} ${m[2]}${m[3] ? `.${m[3]}` : ''}`;
 }
 
 function fmtDuration(ms) {
@@ -95,37 +121,138 @@ function scrollBottom(force) {
 
 // ------------------------------------------------------------------ barra laterale
 
+let drag = null; // { id, kind } durante il trascinamento
+let sidebarDirty = false;
+
 function renderSidebar() {
+  // mentre si trascina non si ridisegna (si perderebbe l'elemento trascinato): si recupera alla fine
+  if (drag) return void (sidebarDirty = true);
   const botList = $('#botList');
   const groupList = $('#groupList');
   botList.replaceChildren();
   groupList.replaceChildren();
 
-  if (!S.bots.length) botList.append(el('li', 'empty-list', 'Nessun bot: creane uno.'));
-  for (const b of S.bots) botList.append(navItem(b, b.description || folderName(b.cwd)));
-
-  $('#groupLabel').hidden = !S.groups.length;
+  if (!S.groups.length) groupList.append(el('li', 'empty-list', 'Nessun gruppo: creane uno.'));
   for (const g of S.groups) {
-    const names = g.memberIds.map((id) => S.bots.find((b) => b.id === id)?.name).filter(Boolean);
-    groupList.append(navItem(g, `${names.length} bot · ${g.coordinatorName || 'Coordinatore'}`));
+    const members = membersOf(g);
+    const collapsed = S.collapsed.has(g.id) && members.length > 0;
+    const block = el('li', 'group-block');
+    block.draggable = true;
+    block.dataset.sortId = g.id;
+    block.dataset.sortKind = 'groups';
+    const chats = [g.id, ...(collapsed ? members.map((b) => memberChatId(g.id, b.id)) : [])];
+    const row = navItem('div', g, `${members.length ? `${members.length} bot` : 'Nessun bot'} · ${g.coordinatorName || 'Coordinatore'}`, g.id, chats);
+    row.onclick = () => selectChat(g.id);
+    if (members.length) {
+      const tog = el('button', `nav-toggle${collapsed ? '' : ' open'}`, '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>');
+      tog.type = 'button';
+      tog.title = collapsed ? 'Mostra i bot del gruppo' : 'Nascondi i bot del gruppo';
+      tog.onclick = (e) => {
+        e.stopPropagation();
+        collapsed ? S.collapsed.delete(g.id) : S.collapsed.add(g.id);
+        localStorage.setItem('claudebot.collapsed', JSON.stringify([...S.collapsed]));
+        renderSidebar();
+      };
+      row.append(tog);
+    }
+    block.append(row);
+    if (!collapsed && members.length) {
+      const ul = el('ul', 'member-list');
+      for (const b of members) {
+        const id = memberChatId(g.id, b.id);
+        const li = navItem('li', b, b.description || 'Membro del gruppo', id, [id]);
+        li.classList.add('member-row');
+        li.onclick = () => selectChat(id);
+        ul.append(li);
+      }
+      block.append(ul);
+    }
+    groupList.append(block);
+  }
+
+  if (!S.bots.length) botList.append(el('li', 'empty-list', 'Nessun bot: creane uno da aggiungere ai gruppi.'));
+  for (const b of S.bots) {
+    const inGroups = S.groups.filter((g) => g.memberIds.includes(b.id));
+    const n = inGroups.length;
+    const sub = `${n ? `${n} ${n === 1 ? 'gruppo' : 'gruppi'}` : 'Nessun gruppo'}${b.description ? ` · ${b.description}` : ''}`;
+    const li = navItem('li', b, sub, null, inGroups.map((g) => memberChatId(g.id, b.id)));
+    li.draggable = true;
+    li.dataset.sortId = b.id;
+    li.dataset.sortKind = 'bots';
+    li.title = `${b.name}${b.description ? `\n${b.description}` : ''}\nClicca per modificare · trascina per cambiare l'ordine`;
+    li.onclick = () => openBotDialog(b);
+    botList.append(li);
   }
 }
 
-function navItem(item, sub) {
-  const li = el('li', `nav-item${item.id === S.current ? ' active' : ''}`);
+/** Riga della barra: `chats` sono le chat di cui mostrare permessi in attesa o lavoro in corso. */
+function navItem(tag, item, sub, chatId, chats) {
+  const li = el(tag, `nav-item${chatId && chatId === S.current ? ' active' : ''}`);
   li.append(avatar(item.icon));
   const t = el('div', 'nav-text');
   t.append(el('div', 'nav-name'), el('div', 'nav-sub'));
   t.firstChild.textContent = item.name;
   t.lastChild.textContent = sub;
   li.append(t);
-  const waiting = S.status.waiting[item.id];
+  const waiting = chats.reduce((n, id) => n + (S.status.waiting[id] || 0), 0);
   if (waiting) li.append(el('span', 'nav-badge', String(waiting)));
-  else if (S.status.busy[item.id]) li.append(el('span', 'busy-dot'));
+  else if (chats.some((id) => S.status.busy[id])) li.append(el('span', 'busy-dot'));
   li.title = item.description || item.name;
-  li.onclick = () => selectChat(item.id);
   return li;
 }
+
+// ---- ordine con il trascinamento (gruppi tra gruppi, bot tra bot)
+function clearDropMarks() {
+  for (const n of document.querySelectorAll('.drop-before, .drop-after')) n.classList.remove('drop-before', 'drop-after');
+}
+function dropTarget(e) {
+  const t = e.target.closest('[data-sort-id]');
+  return t && drag && t.dataset.sortKind === drag.kind && t.dataset.sortId !== drag.id ? t : null;
+}
+function endDrag() {
+  if (!drag) return;
+  drag = null;
+  clearDropMarks();
+  document.querySelector('.dragging')?.classList.remove('dragging');
+  if (sidebarDirty) {
+    sidebarDirty = false;
+    renderSidebar();
+  }
+}
+const lists = $('.lists');
+lists.addEventListener('dragstart', (e) => {
+  const t = e.target.closest?.('[data-sort-id]');
+  if (!t) return;
+  drag = { id: t.dataset.sortId, kind: t.dataset.sortKind };
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', drag.id);
+  requestAnimationFrame(() => t.classList.add('dragging'));
+});
+lists.addEventListener('dragover', (e) => {
+  if (!drag) return;
+  const t = dropTarget(e);
+  clearDropMarks();
+  if (!t) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  const r = t.getBoundingClientRect();
+  t.classList.add(e.clientY < r.top + Math.min(r.height, 52) / 2 ? 'drop-before' : 'drop-after');
+});
+lists.addEventListener('drop', (e) => {
+  const t = dropTarget(e);
+  if (!t) return endDrag();
+  e.preventDefault();
+  const { id, kind } = drag;
+  const after = t.classList.contains('drop-after');
+  const moving = S[kind].find((x) => x.id === id);
+  const rest = S[kind].filter((x) => x.id !== id);
+  rest.splice(rest.findIndex((x) => x.id === t.dataset.sortId) + (after ? 1 : 0), 0, moving);
+  S[kind] = rest;
+  sidebarDirty = true;
+  endDrag();
+  api('POST', '/api/order', { kind, ids: rest.map((x) => x.id) }).catch((err) => alertInline(err.message));
+});
+lists.addEventListener('dragend', endDrag);
 
 // ------------------------------------------------------------------ chat
 
@@ -144,6 +271,7 @@ async function selectChat(id) {
     if (S.current !== id) return;
     S.messages = msgs;
     renderThread();
+    renderModel();
     scrollBottom(true);
     $('#input').focus();
   } catch (e) {
@@ -162,64 +290,77 @@ function renderWelcome() {
     'welcome',
     `<div><div class="brand-mark"><svg class="face" viewBox="0 0 100 100"><rect x="6" y="6" width="88" height="88" rx="32" fill="#f4f4f5"/><circle cx="36" cy="48" r="7" fill="#0b0b0c"/><circle cx="64" cy="48" r="7" fill="#0b0b0c"/></svg></div>
       <h1>Benvenuto in ClaudeBot</h1>
-      <p>Crea dei bot Claude, dai a ciascuno una cartella o una repository e falli lavorare in parallelo. Riuniscili in un gruppo per farli guidare da un coordinatore.</p>
+      <p>Crea un gruppo su una cartella o una repository e aggiungi i tuoi bot: il coordinatore divide il lavoro e i bot lo fanno in parallelo. I bot standard si creano una volta e si riusano in tutti i gruppi che vuoi.</p>
       <div class="actions"></div></div>`,
   );
   const a = $('.actions', w);
-  const b1 = el('button', 'pill-btn primary', '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Crea un bot');
-  b1.onclick = () => openBotDialog();
-  a.append(b1);
-  if (S.bots.length) {
-    const b2 = el('button', 'pill-btn', 'Crea un gruppo');
-    b2.onclick = () => openGroupDialog();
-    a.append(b2);
-  }
+  const b1 = el('button', 'pill-btn primary', '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Crea un gruppo');
+  b1.onclick = () => openGroupDialog();
+  const b2 = el('button', 'pill-btn', 'Crea un bot');
+  b2.onclick = () => openBotDialog();
+  a.append(b1, b2);
   $('#thread').replaceChildren(w);
 }
 
 function renderHeader() {
-  const item = entity(S.current);
-  if (!item) return;
+  const info = chatInfo(S.current);
+  if (!info) return;
+  const { item, group } = info;
   $('#chatHeader').hidden = false;
   $('#composerWrap').hidden = false;
   $('#hAvatar').replaceWith(Object.assign(avatar(item.icon), { id: 'hAvatar' }));
-  const group = isGroup(item.id);
-  $('#hName').innerHTML = `${esc(item.name)}${group ? ' <span class="tag">Gruppo</span>' : ''}`;
+  const name = $('#hName');
+  name.replaceChildren(document.createTextNode(item.name));
   const parts = [];
-  if (group) {
-    const names = item.memberIds.map((id) => S.bots.find((b) => b.id === id)?.name).filter(Boolean);
-    parts.push(`${item.coordinatorName || 'Coordinatore'} → ${names.join(', ')}`);
-  } else if (item.description) parts.push(item.description);
-  parts.push(item.cwd);
+  if (info.isGroup) {
+    name.append(el('span', 'tag', 'Gruppo'));
+    const names = membersOf(group).map((b) => b.name);
+    parts.push(names.length ? `${group.coordinatorName || 'Coordinatore'} → ${names.join(', ')}` : `${group.coordinatorName || 'Coordinatore'} · nessun bot`);
+  } else {
+    const tag = el('button', 'tag link', '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>');
+    tag.type = 'button';
+    tag.append(document.createTextNode(group.name));
+    tag.title = 'Torna alla chat del gruppo';
+    tag.onclick = () => selectChat(group.id);
+    name.append(tag);
+    if (item.description) parts.push(item.description);
+  }
+  parts.push(group.cwd);
   $('#hSub').textContent = parts.join('  ·  ');
-  $('#hSub').title = item.cwd;
+  $('#hSub').title = group.cwd;
+  $('#deleteBtn').title = info.isGroup ? 'Elimina gruppo' : 'Togli dal gruppo';
+  $('#editBtn').title = info.isGroup ? 'Modifica gruppo' : `Modifica ${item.name} (vale in tutti i gruppi)`;
   requestAnimationFrame(autoGrow);
+  renderModel();
   renderEffort();
-  $('#input').placeholder = group ? `Scrivi al coordinatore di ${item.name}…` : `Scrivi a ${item.name}…`;
+  $('#input').placeholder = info.isGroup ? `Scrivi al coordinatore di ${group.name}…` : `Scrivi a ${item.name}…`;
   updateBusyUi();
 }
 
 function renderHero() {
-  const item = entity(S.current);
+  const info = chatInfo(S.current);
   const hero = $('#hero');
   hero.replaceChildren();
-  if (!item) return;
-  const group = isGroup(item.id);
+  if (!info) return;
+  const { item, group } = info;
   hero.append(avatar(item.icon));
   const h1 = el('h1');
   h1.textContent = item.name;
   hero.append(h1);
-  if (item.description) {
+  const desc = item.description || (info.isGroup ? '' : `Membro di ${group.name}`);
+  if (desc) {
     const p = el('p');
-    p.textContent = item.description;
+    p.textContent = desc;
     hero.append(p);
   }
   const f = el('div', 'hero-folder');
-  f.textContent = item.cwd;
+  f.textContent = group.cwd;
   hero.append(f);
   const chips = el('div', 'chips');
-  const ideas = group
-    ? ['Analizza il progetto e dividi il lavoro tra il team', 'Fai rivedere il codice e correggere i bug trovati', 'Aggiungi i test che mancano']
+  const ideas = info.isGroup
+    ? membersOf(group).length
+      ? ['Analizza il progetto e dividi il lavoro tra il team', 'Fai rivedere il codice e correggere i bug trovati', 'Aggiungi i test che mancano']
+      : ['Spiegami com\'è fatto questo progetto', 'Trova e correggi i bug più evidenti', 'Scrivi un README per la cartella']
     : ['Spiegami com\'è fatto questo progetto', 'Trova e correggi i bug più evidenti', 'Scrivi un README per la cartella'];
   for (const idea of ideas) {
     const c = el('button', 'chip');
@@ -274,7 +415,10 @@ function renderMessage(m) {
       node = el('div', 'msg assistant');
       const md = el('div', `md${m.streaming ? ' cursor' : ''}`, renderMarkdown(m.text));
       node.append(md);
-      if (m.meta?.duration) node.append(el('div', 'meta', esc(fmtDuration(m.meta.duration))));
+      if (m.meta?.duration) {
+        const bits = [modelName(m.meta.model), fmtDuration(m.meta.duration)].filter(Boolean);
+        node.append(el('div', 'meta', esc(bits.join('  ·  '))));
+      }
       break;
     }
     case 'tool': {
@@ -378,7 +522,8 @@ function renderPermission(m) {
 
 function renderTask(m) {
   const node = el('div', 'msg card task');
-  const bot = S.bots.find((b) => b.id === m.botId);
+  const bot = findBot(m.botId);
+  const groupId = (S.current || '').split('~')[0];
   const head = el('div', 'card-head');
   head.append(avatar(bot?.icon));
   const title = el('div', 'card-title');
@@ -402,9 +547,9 @@ function renderTask(m) {
     r.onclick = () => r.classList.toggle('open');
     node.append(r);
   }
-  if (bot) {
+  if (bot && chatInfo(memberChatId(groupId, bot.id))) {
     const go = el('button', 'link-btn', `Apri la chat di ${esc(bot.name)} →`);
-    go.onclick = () => selectChat(bot.id);
+    go.onclick = () => selectChat(memberChatId(groupId, bot.id));
     node.append(go);
   }
   return node;
@@ -480,8 +625,9 @@ function maybeNotify(e) {
   const m = e.message;
   const away = document.hidden || !document.hasFocus() || e.chatId !== S.current;
   if (!m || !away) return;
-  const item = entity(e.chatId);
-  if (!item) return;
+  const info = chatInfo(e.chatId);
+  if (!info) return;
+  const item = { name: info.isGroup ? info.group.name : `${info.bot.name} (${info.group.name})` };
   let title;
   let body;
   if (e.type === 'message_update' && m.role === 'assistant' && m.meta) {
@@ -507,11 +653,12 @@ function handleEvent(e) {
       S.bots = e.state.bots;
       S.groups = e.state.groups;
       S.status = e.state.status;
-      const lost = S.current && !entity(S.current);
+      const lost = S.current && !chatInfo(S.current);
       renderSidebar();
       if (firstState || lost) {
         firstState = false;
-        selectChat((!lost && S.current) || S.bots[0]?.id || S.groups[0]?.id || null);
+        const fallback = lost ? S.current.split('~')[0] : null; // un membro tolto: si torna al suo gruppo
+        selectChat((!lost && S.current) || (chatInfo(fallback) && fallback) || S.groups[0]?.id || null);
       } else if (S.current) {
         renderHeader();
         if (!S.messages.length) renderHero();
@@ -558,6 +705,7 @@ function handleEvent(e) {
       else S.messages.push(e.message);
       const stick = nearBottom();
       replaceNode(e.message);
+      if (e.message.meta?.model) renderModel();
       updateTyping();
       if (stick) scrollBottom(true);
       break;
@@ -636,31 +784,49 @@ document.addEventListener('click', (e) => {
 // ------------------------------------------------------------------ azioni intestazione
 
 $('#editBtn').onclick = () => {
-  const item = entity(S.current);
-  if (!item) return;
-  isGroup(item.id) ? openGroupDialog(item) : openBotDialog(item);
+  const info = chatInfo(S.current);
+  if (!info) return;
+  info.isGroup ? openGroupDialog(info.group) : openBotDialog(info.bot);
 };
 
 $('#resetBtn').onclick = async () => {
-  const item = entity(S.current);
-  if (!item) return;
-  if (await confirmBox('Nuova conversazione', `La cronologia di "${item.name}" verrà cancellata e il bot ripartirà da zero. I file nella cartella non vengono toccati.`, 'Ricomincia'))
-    api('POST', `/api/chats/${item.id}/reset`).catch((e) => alertInline(e.message));
+  const info = chatInfo(S.current);
+  if (!info) return;
+  const ok = info.isGroup
+    ? await confirmBox(
+        'Nuova conversazione',
+        `Il coordinatore e i bot di "${info.group.name}" ripartiranno da zero e tutte le chat del gruppo verranno cancellate. I file nella cartella non vengono toccati.`,
+        'Ricomincia',
+      )
+    : await confirmBox(
+        'Nuova conversazione',
+        `La conversazione di "${info.bot.name}" nel gruppo "${info.group.name}" verrà cancellata e ripartirà da zero. Il resto del gruppo non cambia.`,
+        'Ricomincia',
+      );
+  if (ok) api('POST', `/api/chats/${info.id}/reset`).catch((e) => alertInline(e.message));
 };
 
 $('#deleteBtn').onclick = async () => {
-  const item = entity(S.current);
-  if (!item) return;
-  const group = isGroup(item.id);
+  const info = chatInfo(S.current);
+  if (!info) return;
+  if (info.isGroup) {
+    const ok = await confirmBox(
+      'Elimina gruppo',
+      `Il gruppo "${info.group.name}" e le sue chat verranno eliminati. I bot standard restano e i file nella cartella non vengono toccati.`,
+      'Elimina',
+    );
+    if (ok) await api('DELETE', `/api/groups/${info.group.id}`).catch((e) => alertInline(e.message));
+    return;
+  }
   const ok = await confirmBox(
-    group ? 'Elimina gruppo' : 'Elimina bot',
-    group
-      ? `Il gruppo "${item.name}" e la sua chat verranno eliminati. I bot membri restano.`
-      : `"${item.name}" e la sua chat verranno eliminati. I file nella cartella non vengono toccati.`,
-    'Elimina',
+    'Togli dal gruppo',
+    `"${info.bot.name}" non farà più parte di "${info.group.name}". Il bot standard resta e puoi riaggiungerlo quando vuoi.`,
+    'Togli',
   );
   if (!ok) return;
-  await api('DELETE', `/api/${group ? 'groups' : 'bots'}/${item.id}`).catch((e) => alertInline(e.message));
+  await api('PATCH', `/api/groups/${info.group.id}`, { memberIds: info.group.memberIds.filter((id) => id !== info.bot.id) }).catch((e) =>
+    alertInline(e.message),
+  );
 };
 
 function confirmBox(title, text, yesLabel = 'Conferma') {
@@ -683,9 +849,8 @@ function setupIconPicker(previewSel, pickerSel) {
   const show = () => {
     preview.replaceChildren(avatar(state.icon));
     for (const b of picker.querySelectorAll('[data-kind]')) b.classList.toggle('on', state.parts[b.dataset.kind] === b.dataset.value && isAvatar(state.icon));
-    // le anteprime di forme e occhi seguono le altre scelte
+    // le anteprime delle forme seguono il colore scelto
     for (const b of picker.querySelectorAll('[data-kind="shape"]')) b.innerHTML = avatarSvg(avatarString({ ...state.parts, shape: b.dataset.value }));
-    for (const b of picker.querySelectorAll('[data-kind="eyes"]')) b.innerHTML = avatarSvg(avatarString({ ...state.parts, eyes: b.dataset.value }));
   };
   const choose = (kind, value) => {
     state.parts = { ...state.parts, [kind]: value };
@@ -713,7 +878,6 @@ function setupIconPicker(previewSel, pickerSel) {
   picker.append(
     row('Forma', 'shape', Object.entries(SHAPES).map(([k, v]) => [k, v.label])),
     row('Colore', 'color', COLORS.map((c) => [c, `#${c}`]), (b, c) => (b.style.background = `#${c}`)),
-    row('Occhi', 'eyes', Object.entries(EYES).map(([k, v]) => [k, v.label])),
   );
 
   const foot = el('div', 'ap-foot');
@@ -775,18 +939,21 @@ const groupIcon = setupIconPicker('#groupIconPreview', '#groupIconPicker');
 
 function wireForm(form) {
   form.querySelector('[data-close]').onclick = () => form.closest('dialog').close();
-  form.querySelector('[data-pick]').onclick = async (e) => {
-    const btn = e.currentTarget;
-    btn.disabled = true;
-    btn.textContent = 'Apro…';
-    try {
-      const { path } = await api('POST', '/api/pick-folder', { initial: form.cwd.value });
-      if (path) form.cwd.value = path;
-    } finally {
-      btn.disabled = false;
-      btn.textContent = 'Sfoglia';
-    }
-  };
+  const pick = form.querySelector('[data-pick]');
+  if (pick) {
+    pick.onclick = async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      btn.textContent = 'Apro…';
+      try {
+        const { path } = await api('POST', '/api/pick-folder', { initial: form.cwd.value });
+        if (path) form.cwd.value = path;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sfoglia';
+      }
+    };
+  }
   const help = form.querySelector('[data-perm-help]');
   const upd = () => {
     const h = PERM_HELP[form.permissionMode.value];
@@ -797,22 +964,47 @@ function wireForm(form) {
   return upd;
 }
 
+/** Scelta multipla a pastiglie (bot in un gruppo, gruppi di un bot). */
+function chipPicker(box, items, selected, empty) {
+  box.replaceChildren();
+  if (!items.length && empty) box.append(el('div', 'member-empty', empty));
+  for (const it of items) {
+    const m = el('div', `member${selected.has(it.id) ? ' on' : ''}`);
+    m.append(avatar(it.icon));
+    m.append(document.createTextNode(it.name));
+    m.title = it.description || it.name;
+    m.onclick = () => {
+      selected.has(it.id) ? selected.delete(it.id) : selected.add(it.id);
+      m.classList.toggle('on');
+    };
+    box.append(m);
+  }
+}
+
+// ---- bot standard
 const botForm = $('#botForm');
 const updBotHelp = wireForm(botForm);
 let editingBot = null;
+let botGroups = new Set();
+let onBotCreated = null; // se la finestra è stata aperta da quella di un gruppo
 
-function openBotDialog(bot = null) {
+function openBotDialog(bot = null, { fromGroup = false, onCreate = null } = {}) {
   editingBot = bot;
+  onBotCreated = onCreate;
+  botGroups = new Set(bot ? S.groups.filter((g) => g.memberIds.includes(bot.id)).map((g) => g.id) : []);
   $('#botDialogTitle').textContent = bot ? `Modifica ${bot.name}` : 'Nuovo bot';
   $('#botSubmit').textContent = bot ? 'Salva' : 'Crea bot';
+  $('#botDelete').hidden = !bot;
   $('#botError').textContent = '';
   botForm.name.value = bot?.name || '';
   botForm.description.value = bot?.description || '';
-  botForm.cwd.value = bot?.cwd || S.bots[S.bots.length - 1]?.cwd || '';
   botForm.model.value = bot?.model ?? 'opus';
   botForm.permissionMode.value = bot?.permissionMode || 'ask';
   botForm.instructions.value = bot?.instructions || '';
   botForm.querySelector('.advanced').open = !!bot?.instructions;
+  // dalla finestra di un gruppo i gruppi si scelgono lì
+  $('#botGroupsField').hidden = fromGroup || !S.groups.length;
+  chipPicker($('#botGroupPicker'), S.groups, botGroups);
   botIcon.set(bot?.icon || randomAvatar(), !bot);
   updBotHelp();
   $('#botDialog').showModal();
@@ -824,24 +1016,43 @@ botForm.addEventListener('submit', async (e) => {
   const body = {
     name: botForm.name.value,
     description: botForm.description.value,
-    cwd: botForm.cwd.value,
     model: botForm.model.value,
     permissionMode: botForm.permissionMode.value,
     instructions: botForm.instructions.value,
     icon: botIcon.get(),
   };
+  if (!$('#botGroupsField').hidden) body.groupIds = [...botGroups];
   try {
     const saved = editingBot ? await api('PATCH', `/api/bots/${editingBot.id}`, body) : await api('POST', '/api/bots', body);
     $('#botDialog').close();
     if (!editingBot) {
-      if (!entity(saved.id)) S.bots.push(saved);
-      selectChat(saved.id);
+      if (!findBot(saved.id)) S.bots.push(saved);
+      onBotCreated?.(saved);
     }
   } catch (err) {
     $('#botError').textContent = err.message;
   }
 });
 
+$('#botDelete').onclick = async () => {
+  const bot = editingBot;
+  if (!bot) return;
+  const n = S.groups.filter((g) => g.memberIds.includes(bot.id)).length;
+  const ok = await confirmBox(
+    'Elimina bot',
+    `"${bot.name}" verrà eliminato${n ? ` e tolto da ${n === 1 ? '1 gruppo' : `${n} gruppi`}, insieme alle sue chat nei gruppi` : ''}. I file nelle cartelle non vengono toccati.`,
+    'Elimina',
+  );
+  if (!ok) return;
+  try {
+    await api('DELETE', `/api/bots/${bot.id}`);
+    $('#botDialog').close();
+  } catch (err) {
+    $('#botError').textContent = err.message;
+  }
+};
+
+// ---- gruppi
 const groupForm = $('#groupForm');
 const updGroupHelp = wireForm(groupForm);
 let editingGroup = null;
@@ -849,21 +1060,20 @@ let selectedMembers = new Set();
 
 function renderMemberPicker() {
   const box = $('#memberPicker');
-  box.replaceChildren();
-  if (!S.bots.length) {
-    box.append(el('div', 'member-empty', 'Crea prima qualche bot: diventeranno i membri del gruppo.'));
-    return;
-  }
-  for (const b of S.bots) {
-    const m = el('div', `member${selectedMembers.has(b.id) ? ' on' : ''}`);
-    m.append(avatar(b.icon));
-    m.append(document.createTextNode(b.name));
-    m.onclick = () => {
-      selectedMembers.has(b.id) ? selectedMembers.delete(b.id) : selectedMembers.add(b.id);
-      m.classList.toggle('on');
-    };
-    box.append(m);
-  }
+  chipPicker(box, S.bots, selectedMembers);
+  const add = el('button', 'member add', '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nuovo bot');
+  add.type = 'button';
+  add.title = 'Crea un bot standard e aggiungilo a questo gruppo';
+  add.onclick = () =>
+    openBotDialog(null, {
+      fromGroup: true,
+      onCreate: (bot) => {
+        selectedMembers.add(bot.id);
+        renderMemberPicker();
+      },
+    });
+  box.append(add);
+  if (!S.bots.length) box.append(el('div', 'member-empty', 'Puoi anche lasciarlo vuoto: il coordinatore farà il lavoro da solo.'));
 }
 
 function openGroupDialog(group = null) {
@@ -874,7 +1084,7 @@ function openGroupDialog(group = null) {
   $('#groupError').textContent = '';
   groupForm.name.value = group?.name || '';
   groupForm.description.value = group?.description || '';
-  groupForm.cwd.value = group?.cwd || S.bots[0]?.cwd || '';
+  groupForm.cwd.value = group?.cwd || S.groups[S.groups.length - 1]?.cwd || '';
   groupForm.coordinatorName.value = group?.coordinatorName || '';
   groupForm.model.value = group?.model ?? 'opus';
   groupForm.permissionMode.value = group?.permissionMode || 'ask';
@@ -898,19 +1108,42 @@ groupForm.addEventListener('submit', async (e) => {
     permissionMode: groupForm.permissionMode.value,
     instructions: groupForm.instructions.value,
     icon: groupIcon.get(),
-    memberIds: [...selectedMembers],
+    // l'ordine dei membri segue quello dei bot nella barra
+    memberIds: S.bots.map((b) => b.id).filter((id) => selectedMembers.has(id)),
   };
   try {
     const saved = editingGroup ? await api('PATCH', `/api/groups/${editingGroup.id}`, body) : await api('POST', '/api/groups', body);
     $('#groupDialog').close();
     if (!editingGroup) {
-      if (!entity(saved.id)) S.groups.push(saved);
+      if (!S.groups.some((g) => g.id === saved.id)) S.groups.push(saved);
       selectChat(saved.id);
     }
   } catch (err) {
     $('#groupError').textContent = err.message;
   }
 });
+
+// ------------------------------------------------------------------ modello
+
+/**
+ * Etichetta del modello nella barra di scrittura: il modello scelto per il bot (o per il coordinatore),
+ * con la versione esatta presa dall'ultima risposta di questa chat quando corrisponde.
+ */
+function renderModel() {
+  const info = chatInfo(S.current);
+  if (!info) return;
+  const alias = info.item.model ?? '';
+  const last = [...S.messages].reverse().find((m) => m.meta?.model);
+  const exact = last && (!alias || last.meta.model.includes(alias)) ? modelName(last.meta.model) : '';
+  const label = exact || MODEL_LABELS[alias] || alias;
+  const chip = $('#modelChip');
+  chip.innerHTML = `<svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.4L20 10l-5.8 1.6L12 17l-2.2-5.4L4 10l5.8-1.6z"/></svg><span>${esc(label)}</span>`;
+  chip.title = info.isGroup
+    ? `Modello del coordinatore: ${label} (i bot usano il proprio). Clic per cambiarlo.`
+    : `Modello di ${info.item.name}: ${label} (vale in tutti i suoi gruppi). Clic per cambiarlo.`;
+}
+
+$('#modelChip').onclick = () => $('#editBtn').click();
 
 // ------------------------------------------------------------------ ragionamento
 
@@ -920,14 +1153,15 @@ function effortBars(level) {
 }
 
 function renderEffort() {
-  const item = entity(S.current);
-  if (!item) return;
+  const info = chatInfo(S.current);
+  if (!info) return;
+  const { item } = info;
   const level = item.effort ?? 'high';
   const [, label] = EFFORTS.find(([k]) => k === level) || EFFORTS[2];
   $('#effortBtn').innerHTML = `${effortBars(level)}<span>${esc(label)}</span>`;
-  $('#effortBtn').title = isGroup(item.id)
-    ? 'Intensità di ragionamento del coordinatore (i membri usano la propria)'
-    : 'Intensità di ragionamento';
+  $('#effortBtn').title = info.isGroup
+    ? 'Intensità di ragionamento del coordinatore (i bot usano la propria)'
+    : `Intensità di ragionamento di ${item.name} (vale in tutti i suoi gruppi)`;
   const menu = $('#effortMenu');
   menu.replaceChildren(el('div', 'effort-title', 'Intensità di ragionamento'));
   for (const [key, name, desc] of EFFORTS) {
@@ -939,7 +1173,7 @@ function renderEffort() {
       item.effort = key;
       renderEffort();
       try {
-        await api('PATCH', `/api/${isGroup(item.id) ? 'groups' : 'bots'}/${item.id}`, { effort: key });
+        await api('PATCH', `/api/${info.isGroup ? 'groups' : 'bots'}/${item.id}`, { effort: key });
       } catch (err) {
         alertInline(err.message);
       }

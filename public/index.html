@@ -18,19 +18,19 @@
       </div>
 
       <div class="new-actions">
-        <button class="pill-btn primary" id="newBotBtn" type="button">
-          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nuovo bot
+        <button class="pill-btn primary" id="newGroupBtn" type="button" title="Gruppo di bot guidato da un coordinatore">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nuovo gruppo
         </button>
-        <button class="pill-btn" id="newGroupBtn" type="button" title="Gruppo di bot guidato da un coordinatore">
-          <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19c.6-3 3-5 6-5s5.4 2 6 5M15 14.5c2.6-.3 4.7 1.4 5.2 4.5"/></svg>Gruppo
+        <button class="pill-btn" id="newBotBtn" type="button" title="Bot standard da aggiungere ai gruppi">
+          <svg viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="12" rx="4"/><circle cx="10" cy="13" r="1" fill="currentColor"/><circle cx="14" cy="13" r="1" fill="currentColor"/><path d="M12 7V4"/></svg>Bot
         </button>
       </div>
 
       <div class="lists">
-        <div class="section-label">Bot</div>
-        <ul class="nav-list" id="botList"></ul>
-        <div class="section-label" id="groupLabel">Gruppi</div>
+        <div class="section-label">Gruppi</div>
         <ul class="nav-list" id="groupList"></ul>
+        <div class="section-label" title="Bot riutilizzabili: aggiungili ai gruppi">Bot standard</div>
+        <ul class="nav-list" id="botList"></ul>
       </div>
 
       <div class="usage" id="usage" title="Utilizzo del tuo piano Claude · clicca per aggiornare">
@@ -74,6 +74,7 @@
         <form class="composer" id="composer">
           <textarea id="input" rows="1" placeholder="Scrivi un messaggio…" autocomplete="off"></textarea>
           <div class="composer-actions">
+            <button class="effort-btn model-chip" id="modelChip" type="button" title="Modello"></button>
             <div class="effort" id="effort">
               <button class="effort-btn" id="effortBtn" type="button" title="Intensità di ragionamento"></button>
               <div class="effort-menu" id="effortMenu" hidden></div>
@@ -95,6 +96,7 @@
   <dialog class="modal" id="botDialog">
     <form method="dialog" class="modal-body" id="botForm">
       <h2 id="botDialogTitle">Nuovo bot</h2>
+      <p class="modal-sub">Un bot standard si crea una volta e si aggiunge ai gruppi che vuoi: lavora nella cartella del gruppo, con una conversazione separata per ogni gruppo.</p>
 
       <div class="icon-row">
         <button type="button" class="icon-preview" id="botIconPreview" title="Personalizza icona"></button>
@@ -109,15 +111,7 @@
 
       <label class="field">
         <span>Descrizione <em>(opzionale)</em></span>
-        <input name="description" maxlength="500" placeholder="Di cosa si occupa questo bot">
-      </label>
-
-      <label class="field">
-        <span>Cartella o repository</span>
-        <div class="folder-row">
-          <input name="cwd" required placeholder="C:\percorso\del\progetto">
-          <button type="button" class="pill-btn small" data-pick>Sfoglia</button>
-        </div>
+        <input name="description" maxlength="500" placeholder="Di cosa si occupa: il coordinatore lo usa per scegliere a chi dare i compiti">
       </label>
 
       <div class="two-cols">
@@ -142,6 +136,11 @@
       </div>
       <p class="perm-help" data-perm-help></p>
 
+      <div class="field" id="botGroupsField">
+        <span>Gruppi <em>(opzionale)</em></span>
+        <div class="member-picker" id="botGroupPicker"></div>
+      </div>
+
       <details class="advanced">
         <summary>Istruzioni personalizzate</summary>
         <textarea name="instructions" rows="4" placeholder="Es. Scrivi sempre i test. Usa TypeScript. Rispondi in italiano."></textarea>
@@ -149,6 +148,7 @@
 
       <p class="form-error" id="botError"></p>
       <div class="modal-actions">
+        <button type="button" class="pill-btn danger left" id="botDelete" hidden>Elimina</button>
         <button type="button" class="pill-btn" value="cancel" data-close>Annulla</button>
         <button type="submit" class="pill-btn primary" id="botSubmit">Crea bot</button>
       </div>
@@ -185,7 +185,7 @@
       </label>
 
       <div class="field">
-        <span>Membri</span>
+        <span>Bot nel gruppo <em>(il coordinatore assegna loro i compiti)</em></span>
         <div class="member-picker" id="memberPicker"></div>
       </div>
 

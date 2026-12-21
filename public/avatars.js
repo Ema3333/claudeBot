@@ -1,5 +1,5 @@
-// Avatar geometrici con una faccia minimal (solo occhi).
-// Un avatar si salva come stringa: "avatar:<forma>:<colore hex>:<occhi>", es. "avatar:circle:c6f432:dots".
+// Avatar geometrici con una faccia minimal (due occhi a punto).
+// Un avatar si salva come stringa: "avatar:<forma>:<colore hex>:dots", es. "avatar:circle:c6f432:dots".
 
 const EYE = '#0b0b0c';
 
@@ -39,47 +39,28 @@ export const SHAPES = {
 
 export const COLORS = ['f4f4f5', 'c6f432', '4ade80', '5eead4', '6cc6ff', 'a78bfa', 'ff6b9a', 'ff6b5b', 'ffb02e', 'ffe14d', '9ca3af'];
 
-const line = (d) => `<path d="${d}" fill="none" stroke="${EYE}" stroke-width="5" stroke-linecap="round"/>`;
-
-// Ogni stile di occhi: funzione che disegna un occhio in (x, y); "single" = un occhio solo al centro.
-export const EYES = {
-  dots: { label: 'Punti', draw: (x, y) => `<circle cx="${x}" cy="${y}" r="6.5" fill="${EYE}"/>` },
-  ovals: { label: 'Ovali', draw: (x, y) => `<ellipse cx="${x}" cy="${y}" rx="5.5" ry="9" fill="${EYE}"/>` },
-  big: { label: 'Grandi', draw: (x, y) => `<circle cx="${x}" cy="${y}" r="9.5" fill="${EYE}"/><circle cx="${x + 3}" cy="${y - 3}" r="2.6" fill="#fff"/>` },
-  bars: { label: 'Barre', draw: (x, y) => `<rect x="${x - 3}" y="${y - 9}" width="6" height="18" rx="3" fill="${EYE}"/>` },
-  square: { label: 'Quadrati', draw: (x, y) => `<rect x="${x - 6}" y="${y - 6}" width="12" height="12" rx="2.5" fill="${EYE}"/>` },
-  happy: { label: 'Felici', draw: (x, y) => line(`M${x - 7} ${y + 3}Q${x} ${y - 8} ${x + 7} ${y + 3}`) },
-  sleepy: { label: 'Assonnati', draw: (x, y) => line(`M${x - 7} ${y - 2}Q${x} ${y + 7} ${x + 7} ${y - 2}`) },
-  flat: { label: 'Linee', draw: (x, y) => line(`M${x - 7} ${y}H${x + 7}`) },
-  wink: {
-    label: 'Occhiolino',
-    pair: (l, r, y) => `<circle cx="${l}" cy="${y}" r="6.5" fill="${EYE}"/>${line(`M${r - 7} ${y + 3}Q${r} ${y - 8} ${r + 7} ${y + 3}`)}`,
-  },
-  single: { label: 'Ciclope', single: true, draw: (x, y) => `<circle cx="${x}" cy="${y}" r="10" fill="${EYE}"/><circle cx="${x + 3.5}" cy="${y - 3.5}" r="2.8" fill="#fff"/>` },
-};
+// Occhi fissi: due punti (lo stile originale). Le stringhe salvate con altri occhi vengono disegnate così.
+const eye = (x, y) => `<circle cx="${x}" cy="${y}" r="6.5" fill="${EYE}"/>`;
 
 export const isAvatar = (icon) => typeof icon === 'string' && icon.startsWith('avatar:');
 
 export function parseAvatar(icon) {
-  const [, shape, color, eyes] = String(icon).split(':');
+  const [, shape, color] = String(icon).split(':');
   return {
     shape: SHAPES[shape] ? shape : 'circle',
     color: /^[0-9a-f]{6}$/i.test(color || '') ? color.toLowerCase() : COLORS[0],
-    eyes: EYES[eyes] ? eyes : 'dots',
   };
 }
 
-export const avatarString = ({ shape, color, eyes }) => `avatar:${shape}:${color}:${eyes}`;
+export const avatarString = ({ shape, color }) => `avatar:${shape}:${color}:dots`;
 
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-export const randomAvatar = () =>
-  avatarString({ shape: pick(Object.keys(SHAPES)), color: pick(COLORS), eyes: pick(['dots', 'dots', 'ovals', 'big', 'bars', 'happy', 'square']) });
+export const randomAvatar = () => avatarString({ shape: pick(Object.keys(SHAPES)), color: pick(COLORS) });
 
 export function avatarSvg(icon) {
-  const { shape, color, eyes } = parseAvatar(icon);
+  const { shape, color } = parseAvatar(icon);
   const s = SHAPES[shape];
-  const e = EYES[eyes];
   const { y, dx } = s.eyes;
-  const face = e.single ? e.draw(50, y) : e.pair ? e.pair(50 - dx, 50 + dx, y) : e.draw(50 - dx, y) + e.draw(50 + dx, y);
+  const face = eye(50 - dx, y) + eye(50 + dx, y);
   return `<svg class="face" viewBox="0 0 100 100" aria-hidden="true">${s.draw(`#${color}`)}${face}</svg>`;
 }

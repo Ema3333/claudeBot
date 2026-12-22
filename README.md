@@ -37,7 +37,7 @@ You need [Node.js](https://nodejs.org) 20 or later; the first time, run `npm ins
   - *Ask before acting*: a card with **Allow** / **Deny** appears in chat before it modifies files or runs commands.
   - *Automatic edits*: edits files on its own, asks only for commands.
   - *Full autonomy*: asks for nothing. Use it only on folders you have a copy of (for example a git repo).
-- **Stop** halts the current turn (in the group, also the assigned tasks); **New conversation** in the group restarts the coordinator and bots from scratch, in a bot's chat only that bot. Files are not touched.
+- **Stop** halts the current turn (in the group, also the assigned tasks), including commands left running in the background, also inside WSL; **New conversation** in the group restarts the coordinator and bots from scratch, in a bot's chat only that bot. Files are not touched.
 - **Saving tokens**: the coordinator sees each bot's model, relative cost and description, and picks the cheapest one that can do each task; it creates as few tasks as possible, and at most 3 run at once in a group. After a stop, an error or the usage limit, write "go on": the interrupted tasks resume from their own conversation instead of starting over, even after restarting the program.
 - From version 1.0: existing bots become standard bots and stay in their groups; their old individual chats no longer appear (the files remain in `data\chats`).
 
@@ -51,6 +51,7 @@ You need [Node.js](https://nodejs.org) 20 or later; the first time, run `npm ins
 - `lib/engine.js`: chooses the agents' engine: the Claude Code installed on the PC, which updates itself and brings the latest models, or the one bundled with the SDK if the former is missing or older.
 - `lib/usage.js`: reads the Claude plan usage (the same data as Claude Code's `/usage` command; in the SDK this feature is still experimental).
 - `lib/models.js`: keeps the exact version of each model (e.g. Opus 5.6), as reported by the engine.
+- `lib/wsl.js`: stops the Linux processes a bot launched inside WSL, when you press Stop.
 - `lib/store.js`: saves bots, groups and chats in `data/` (JSON files; a bot's chat in a group is `<group>~<bot>.json`).
 - `public/`: interface (HTML, CSS and JavaScript with no build step).
 

@@ -1,6 +1,6 @@
 {
   "name": "claudebot",
-  "version": "2.5.1",
+  "version": "2.6.0",
   "description": "Multiple Claude agents working in parallel on a folder, in groups led by a coordinator",
   "scripts": {
     "start": "node server.js",

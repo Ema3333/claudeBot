@@ -1,4 +1,4 @@
-// Creates the Windows installer (dist/ClaudeBot-Setup-<version>.exe).
+// Creates the Windows installer (dist/ClaudeBot-Setup.exe), overwriting the previous one.
 // Builds in a temporary folder outside iCloud and copies only the installer into the project.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -35,13 +35,13 @@ await build({
       shortcutName: 'ClaudeBot',
       runAfterFinish: true,
       deleteAppDataOnUninstall: false,
-      artifactName: 'ClaudeBot-Setup-${version}.${ext}',
+      artifactName: 'ClaudeBot-Setup.${ext}',
     },
   },
 });
 
 fs.mkdirSync(DIST, { recursive: true });
-const setups = fs.readdirSync(OUT).filter((f) => /^ClaudeBot-Setup-.*\.exe$/.test(f));
+const setups = fs.readdirSync(OUT).filter((f) => f === 'ClaudeBot-Setup.exe');
 for (const f of setups) fs.copyFileSync(path.join(OUT, f), path.join(DIST, f));
 console.log(`\nInstaller ready: ${setups.map((f) => path.join(DIST, f)).join(', ')}`);
 console.log(`(intermediate files in ${OUT}, safe to delete)`);

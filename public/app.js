@@ -128,7 +128,7 @@ function scrollBottom(force) {
 
 // ------------------------------------------------------------------ sidebar
 
-let drag = null; // { id, kind } while dragging
+let drag = null; // { id, kind, groupId } while dragging (groupId only for kind 'members')
 let sidebarDirty = false;
 
 function renderSidebar() {
@@ -169,6 +169,11 @@ function renderSidebar() {
         const id = memberChatId(g.id, b.id);
         const li = navItem('li', b, b.description || 'Group member', id, [id]);
         li.classList.add('member-row');
+        li.draggable = true;
+        li.dataset.sortId = b.id;
+        li.dataset.sortKind = 'members';
+        li.dataset.groupId = g.id;
+        li.title = `${b.description || b.name}\nDrag to reorder within the group`;
         li.onclick = () => selectChat(id);
         ul.append(li);
       }
@@ -208,13 +213,13 @@ function navItem(tag, item, sub, chatId, chats) {
   return li;
 }
 
-// ---- drag and drop: ordering (groups among groups, bots among bots) and adding bots to groups
+// ---- drag and drop: ordering (groups among groups, bots among bots, members within their group) and adding bots to groups
 function clearDropMarks() {
   for (const n of document.querySelectorAll('.drop-before, .drop-after, .drop-into')) n.classList.remove('drop-before', 'drop-after', 'drop-into');
 }
 function dropTarget(e) {
-  const t = e.target.closest('[data-sort-id]');
-  return t && drag && t.dataset.sortKind === drag.kind && t.dataset.sortId !== drag.id ? t : null;
+  const t = drag && e.target.closest(`[data-sort-kind="${drag.kind}"]`);
+  return t && t.dataset.sortId !== drag.id && t.dataset.groupId === drag.groupId ? t : null;
 }
 /** The group a dragged bot is over, if the bot is not already in it. */
 function dropGroup(e) {
@@ -224,8 +229,7 @@ function dropGroup(e) {
   return group && !group.memberIds.includes(drag.id) ? { block, group } : null;
 }
 function addToGroup(group, botId) {
-  // same member order as the group dialog: the one of the bots in the sidebar
-  const memberIds = S.bots.map((b) => b.id).filter((id) => id === botId || group.memberIds.includes(id));
+  const memberIds = [...group.memberIds, botId];
   // open the group, so the new bot is visible
   if (S.collapsed.delete(group.id)) localStorage.setItem('claudebot.collapsed', JSON.stringify([...S.collapsed]));
   api('PATCH', `/api/groups/${group.id}`, { memberIds }).catch((err) => alertInline(err.message));
@@ -244,7 +248,7 @@ const lists = $('.lists');
 lists.addEventListener('dragstart', (e) => {
   const t = e.target.closest?.('[data-sort-id]');
   if (!t) return;
-  drag = { id: t.dataset.sortId, kind: t.dataset.sortKind };
+  drag = { id: t.dataset.sortId, kind: t.dataset.sortKind, groupId: t.dataset.groupId };
   e.dataTransfer.effectAllowed = drag.kind === 'bots' ? 'copyMove' : 'move';
   e.dataTransfer.setData('text/plain', drag.id);
   requestAnimationFrame(() => t.classList.add('dragging'));
@@ -277,8 +281,17 @@ lists.addEventListener('drop', (e) => {
   const t = dropTarget(e);
   if (!t) return endDrag();
   e.preventDefault();
-  const { id, kind } = drag;
+  const { id, kind, groupId } = drag;
   const after = t.classList.contains('drop-after');
+  if (kind === 'members') {
+    const group = S.groups.find((g) => g.id === groupId);
+    const ids = group.memberIds.filter((x) => x !== id);
+    ids.splice(ids.indexOf(t.dataset.sortId) + (after ? 1 : 0), 0, id);
+    group.memberIds = ids;
+    sidebarDirty = true;
+    endDrag();
+    return void api('PATCH', `/api/groups/${groupId}`, { memberIds: ids }).catch((err) => alertInline(err.message));
+  }
   const moving = S[kind].find((x) => x.id === id);
   const rest = S[kind].filter((x) => x.id !== id);
   rest.splice(rest.findIndex((x) => x.id === t.dataset.sortId) + (after ? 1 : 0), 0, moving);
@@ -1161,8 +1174,8 @@ groupForm.addEventListener('submit', async (e) => {
     permissionMode: groupForm.permissionMode.value,
     instructions: groupForm.instructions.value,
     icon: groupIcon.get(),
-    // member order follows the order of the bots in the sidebar
-    memberIds: S.bots.map((b) => b.id).filter((id) => selectedMembers.has(id)),
+    // current members keep their order in the group; new ones follow, in the order of the sidebar
+    memberIds: [...new Set([...(editingGroup?.memberIds || []), ...S.bots.map((b) => b.id)])].filter((id) => selectedMembers.has(id)),
   };
   try {
     const saved = editingGroup ? await api('PATCH', `/api/groups/${editingGroup.id}`, body) : await api('POST', '/api/groups', body);

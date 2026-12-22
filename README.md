@@ -6,7 +6,7 @@ Multiple Claude agents working at the same time on a folder or repository, with 
 
 You need Claude Code already connected to your account (`claude` and then `/login`, just once): ClaudeBot uses that login.
 
-1. Open `dist\ClaudeBot-Setup-2.1.0.exe` and follow the installation (no administrator permissions needed).
+1. Open `dist\ClaudeBot-Setup.exe` and follow the installation (no administrator permissions needed).
 2. Start **ClaudeBot** from the desktop shortcut or the Start menu.
 
 The program is not digitally signed: on first launch Windows may show "Windows protected your PC". Click **More info** and then **Run anyway**.
@@ -18,7 +18,7 @@ Bots and chats are saved in `%APPDATA%\ClaudeBot\data`: they stay even if you un
 You need [Node.js](https://nodejs.org) 20 or later; the first time, run `npm install`.
 
 - `npm run app` (or double-click `avvia.bat`): opens the program without installing it.
-- `npm run dist`: creates the installer in `dist\` (builds in a temporary folder outside iCloud).
+- `npm run dist`: creates the installer `dist\ClaudeBot-Setup.exe`, overwriting the previous one (builds in a temporary folder outside iCloud).
 - `npm start`: browser version, at http://localhost:3777 (data in `data\` inside the project).
 
 ## What you can do
@@ -26,7 +26,7 @@ You need [Node.js](https://nodejs.org) 20 or later; the first time, run `npm ins
 - **Groups**: work happens only in groups. Each group has a shared folder, a **coordinator** and the bots you choose (even none: then the coordinator works alone). Write to the group and the coordinator replies: it divides the work, assigns tasks to the bots (which work in parallel), collects the results, asks for corrections if needed and summarizes everything for you. Tasks appear as cards in the group chat.
 - **Standard bots**: you create them once, in their own section of the sidebar, and add them to any groups you like (by dragging them onto a group in the sidebar, or from the group dialog or the bot dialog). Each one has an icon (a geometric shape with two eyes, whose shape and color you choose, or an image of your own), a name, an optional description (the coordinator uses it to choose who gets each task), a model (Opus, Sonnet, Haiku, Fable), permissions and optional instructions. They have no folder: they work in the group's, with a separate conversation for each group. Editing a standard bot applies in all its groups.
 - **Bot chats in the group**: under each group, in the sidebar, are its bots (the small arrow hides them). Click one to see the tasks it received and the work it did, and to write to it directly.
-- **Order**: drag groups and standard bots in the sidebar to reorder them.
+- **Order**: drag groups, standard bots and the bots inside a group in the sidebar to reorder them.
 - **Reasoning effort**: with the bars button in the composer, choose Low, Medium, High, Very high or Maximum, for each bot and each coordinator. For bots you can also set it in the bot dialog, and decide whether it is always fixed or whether the coordinator chooses it for each task by difficulty.
 - **Duplicable bots**: turn on *Duplicable* in the bot dialog to let the coordinator run several copies of the same bot at once (up to 5 per group; further tasks are queued). Copies share the bot's chat in the group, where each message shows its copy number (#1, #2…).
 - **Account usage**: at the bottom left you can see how much of your Claude plan you have used in the 5-hour session and in the week, with the time left until reset. It updates by itself; a click refreshes it immediately.

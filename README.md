@@ -6,7 +6,7 @@ Multiple Claude agents working at the same time on a folder or repository, with 
 
 You need Claude Code already connected to your account (`claude` and then `/login`, just once): ClaudeBot uses that login.
 
-1. Open `dist\ClaudeBot-Setup-2.0.0.exe` and follow the installation (no administrator permissions needed).
+1. Open `dist\ClaudeBot-Setup-2.1.0.exe` and follow the installation (no administrator permissions needed).
 2. Start **ClaudeBot** from the desktop shortcut or the Start menu.
 
 The program is not digitally signed: on first launch Windows may show "Windows protected your PC". Click **More info** and then **Run anyway**.
@@ -24,7 +24,7 @@ You need [Node.js](https://nodejs.org) 20 or later; the first time, run `npm ins
 ## What you can do
 
 - **Groups**: work happens only in groups. Each group has a shared folder, a **coordinator** and the bots you choose (even none: then the coordinator works alone). Write to the group and the coordinator replies: it divides the work, assigns tasks to the bots (which work in parallel), collects the results, asks for corrections if needed and summarizes everything for you. Tasks appear as cards in the group chat.
-- **Standard bots**: you create them once, in their own section of the sidebar, and add them to any groups you like (from the group dialog or the bot dialog). Each one has an icon (a geometric shape with two eyes, whose shape and color you choose, or an image of your own), a name, an optional description (the coordinator uses it to choose who gets each task), a model (Opus, Sonnet, Haiku, Fable), permissions and optional instructions. They have no folder: they work in the group's, with a separate conversation for each group. Editing a standard bot applies in all its groups.
+- **Standard bots**: you create them once, in their own section of the sidebar, and add them to any groups you like (by dragging them onto a group in the sidebar, or from the group dialog or the bot dialog). Each one has an icon (a geometric shape with two eyes, whose shape and color you choose, or an image of your own), a name, an optional description (the coordinator uses it to choose who gets each task), a model (Opus, Sonnet, Haiku, Fable), permissions and optional instructions. They have no folder: they work in the group's, with a separate conversation for each group. Editing a standard bot applies in all its groups.
 - **Bot chats in the group**: under each group, in the sidebar, are its bots (the small arrow hides them). Click one to see the tasks it received and the work it did, and to write to it directly.
 - **Order**: drag groups and standard bots in the sidebar to reorder them.
 - **Reasoning effort**: with the bars button in the composer, choose Low, Medium, High, Very high or Maximum, for each bot and each coordinator. For bots you can also set it in the bot dialog, and decide whether it is always fixed or whether the coordinator chooses it for each task by difficulty.

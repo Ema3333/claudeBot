@@ -186,7 +186,7 @@ function renderSidebar() {
     li.draggable = true;
     li.dataset.sortId = b.id;
     li.dataset.sortKind = 'bots';
-    li.title = `${b.name}${b.description ? `\n${b.description}` : ''}\nClick to edit · drag to reorder`;
+    li.title = `${b.name}${b.description ? `\n${b.description}` : ''}\nClick to edit · drag to reorder, or onto a group to add it`;
     li.onclick = () => openBotDialog(b);
     botList.append(li);
   }
@@ -208,13 +208,27 @@ function navItem(tag, item, sub, chatId, chats) {
   return li;
 }
 
-// ---- drag-and-drop ordering (groups among groups, bots among bots)
+// ---- drag and drop: ordering (groups among groups, bots among bots) and adding bots to groups
 function clearDropMarks() {
-  for (const n of document.querySelectorAll('.drop-before, .drop-after')) n.classList.remove('drop-before', 'drop-after');
+  for (const n of document.querySelectorAll('.drop-before, .drop-after, .drop-into')) n.classList.remove('drop-before', 'drop-after', 'drop-into');
 }
 function dropTarget(e) {
   const t = e.target.closest('[data-sort-id]');
   return t && drag && t.dataset.sortKind === drag.kind && t.dataset.sortId !== drag.id ? t : null;
+}
+/** The group a dragged bot is over, if the bot is not already in it. */
+function dropGroup(e) {
+  if (drag?.kind !== 'bots') return null;
+  const block = e.target.closest('.group-block');
+  const group = block && S.groups.find((g) => g.id === block.dataset.sortId);
+  return group && !group.memberIds.includes(drag.id) ? { block, group } : null;
+}
+function addToGroup(group, botId) {
+  // same member order as the group dialog: the one of the bots in the sidebar
+  const memberIds = S.bots.map((b) => b.id).filter((id) => id === botId || group.memberIds.includes(id));
+  // open the group, so the new bot is visible
+  if (S.collapsed.delete(group.id)) localStorage.setItem('claudebot.collapsed', JSON.stringify([...S.collapsed]));
+  api('PATCH', `/api/groups/${group.id}`, { memberIds }).catch((err) => alertInline(err.message));
 }
 function endDrag() {
   if (!drag) return;
@@ -231,14 +245,21 @@ lists.addEventListener('dragstart', (e) => {
   const t = e.target.closest?.('[data-sort-id]');
   if (!t) return;
   drag = { id: t.dataset.sortId, kind: t.dataset.sortKind };
-  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.effectAllowed = drag.kind === 'bots' ? 'copyMove' : 'move';
   e.dataTransfer.setData('text/plain', drag.id);
   requestAnimationFrame(() => t.classList.add('dragging'));
 });
 lists.addEventListener('dragover', (e) => {
   if (!drag) return;
   const t = dropTarget(e);
+  const into = dropGroup(e);
   clearDropMarks();
+  if (into) {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+    into.block.classList.add('drop-into');
+    return;
+  }
   if (!t) return;
   e.preventDefault();
   e.dataTransfer.dropEffect = 'move';
@@ -246,6 +267,13 @@ lists.addEventListener('dragover', (e) => {
   t.classList.add(e.clientY < r.top + Math.min(r.height, 52) / 2 ? 'drop-before' : 'drop-after');
 });
 lists.addEventListener('drop', (e) => {
+  const into = dropGroup(e);
+  if (into) {
+    e.preventDefault();
+    const botId = drag.id;
+    endDrag();
+    return addToGroup(into.group, botId);
+  }
   const t = dropTarget(e);
   if (!t) return endDrag();
   e.preventDefault();

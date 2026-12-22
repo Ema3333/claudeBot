@@ -12,7 +12,7 @@ const el = (tag, cls, html) => {
 const S = {
   bots: [],
   groups: [],
-  status: { busy: {}, waiting: {}, pendingPermissions: [] },
+  status: { busy: {}, since: {}, waiting: {}, pendingPermissions: [] },
   usage: null,
   models: {}, // generic model name -> exact model id
   current: localStorage.getItem('claudebot.current') || null,
@@ -644,14 +644,44 @@ function replaceNode(m) {
 function updateTyping() {
   const thread = $('#thread');
   let t = $('#typing');
-  const last = S.messages[S.messages.length - 1];
-  const show = S.current && S.status.busy[S.current] && !(last?.role === 'assistant' && last.streaming) && !S.status.waiting[S.current];
-  if (show) {
-    if (!t) t = el('div', 'typing', '<span></span><span></span><span></span>');
+  if (S.current && S.status.busy[S.current]) {
+    if (!t) t = el('div', 'typing', '<span></span><span></span><span></span><b></b><time></time>');
     t.id = 'typing';
-    thread.append(t);
+    if (thread.lastChild !== t) thread.append(t);
+    updateTimer();
   } else t?.remove();
 }
+
+/** What the bot is doing in the current turn, which started at `since`. */
+function activity(since) {
+  if (!since) return 'Queued';
+  if (S.status.waiting[S.current]) return 'Waiting for you';
+  const last = S.messages[S.messages.length - 1];
+  if (last?.role === 'assistant' && last.streaming) return 'Writing';
+  // The turn stays open after the reply while commands launched in the background are still running:
+  // messages written in the meantime are queued. (With copies the reply may belong to another copy.)
+  const reply = S.messages.findLast((m) => m.role !== 'user');
+  if (reply?.meta?.duration && !reply.copy && reply.ts >= since) {
+    return Date.now() - since - reply.meta.duration < 3000 ? 'Finishing' : 'Waiting for background commands';
+  }
+  return last?.role === 'tool' || last?.role === 'task' ? 'Working' : 'Thinking';
+}
+
+/** Stopwatch of the current turn, next to the dots: it starts with the turn, not when the chat is opened. */
+function updateTimer() {
+  const time = $('#typing time');
+  if (!time) return;
+  const since = S.status.since[S.current];
+  const label = activity(since);
+  const b = $('#typing b');
+  if (b.textContent !== label) b.textContent = label;
+  const s = Math.max(0, Math.floor((Date.now() - since) / 1000));
+  const pad = (n) => String(n).padStart(2, '0');
+  const h = Math.floor(s / 3600);
+  const text = !since ? '' : `${h ? `${h}:${pad(Math.floor(s / 60) % 60)}` : Math.floor(s / 60)}:${pad(s % 60)}`;
+  if (time.textContent !== text) time.textContent = text;
+}
+setInterval(updateTimer, 250);
 
 function updateBusyUi() {
   const busy = !!S.status.busy[S.current];
@@ -738,7 +768,7 @@ function handleEvent(e) {
     }
     case 'status': {
       const prevPending = S.status.pendingPermissions || [];
-      S.status = { busy: e.busy, waiting: e.waiting, pendingPermissions: e.pendingPermissions };
+      S.status = { busy: e.busy, since: e.since, waiting: e.waiting, pendingPermissions: e.pendingPermissions };
       renderSidebar();
       if (S.current) updateBusyUi();
       // expired or answered permission requests change appearance

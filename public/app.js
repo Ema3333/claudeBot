@@ -715,6 +715,7 @@ function handleEvent(e) {
       S.bots = e.state.bots;
       S.groups = e.state.groups;
       S.status = e.state.status;
+      renderCompact(e.state);
       const lost = S.current && !chatInfo(S.current);
       renderSidebar();
       if (firstState || lost) {
@@ -1359,6 +1360,45 @@ $('#usage').onclick = async () => {
   $('#usage').classList.remove('refreshing');
 };
 setInterval(renderUsage, 30_000);
+
+// ------------------------------------------------------------------ context compaction
+
+const compactRange = $('#compactRange');
+let compactSaved = null; // last value confirmed by the server
+let compactEditing = false; // being moved or saved: do not overwrite it with the server's state
+
+function showCompact() {
+  const { value, min, max } = compactRange;
+  const label = `${Math.round(value / 1000)}k tokens`;
+  $('#compactValue').textContent = label;
+  compactRange.setAttribute('aria-valuetext', label);
+  compactRange.style.setProperty('--fill', `${((value - min) / (max - min)) * 100}%`);
+}
+
+function renderCompact({ settings, compactRange: range }) {
+  compactSaved = settings.compactLimit;
+  if (compactEditing) return;
+  Object.assign(compactRange, { min: range.min, max: range.max, step: range.step, disabled: false });
+  compactRange.value = compactSaved;
+  showCompact();
+}
+
+compactRange.addEventListener('input', () => {
+  compactEditing = true;
+  showCompact();
+});
+compactRange.addEventListener('change', async () => {
+  const wanted = compactRange.value;
+  try {
+    compactSaved = (await api('PATCH', '/api/settings', { compactLimit: Number(wanted) })).compactLimit;
+  } catch (err) {
+    alertInline(err.message);
+  }
+  if (compactRange.value !== wanted) return; // moved again in the meantime: the next save settles it
+  compactEditing = false;
+  compactRange.value = compactSaved;
+  showCompact();
+});
 
 $('#newBotBtn').onclick = () => openBotDialog();
 $('#newGroupBtn').onclick = () => openGroupDialog();

@@ -41,6 +41,11 @@
         <div class="usage-rows" id="usageRows"><div class="usage-note">Loading…</div></div>
       </div>
 
+      <label class="compact" title="When a conversation reaches this size, its oldest part is summarized. Lower uses less of your plan, higher remembers more detail. Applies to all bots and coordinators from their next message. Models with a smaller context window compact earlier.">
+        <span class="compact-head"><span>Compact context at</span><b id="compactValue"></b></span>
+        <input type="range" id="compactRange" aria-label="Compact context at" disabled>
+      </label>
+
       <div class="conn" id="conn"><span class="dot"></span><span class="conn-text">Connecting…</span></div>
     </aside>
 

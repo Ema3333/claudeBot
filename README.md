@@ -30,6 +30,7 @@ You need [Node.js](https://nodejs.org) 20 or later; the first time, run `npm ins
 - **Reasoning effort**: with the bars button in the composer, choose Low, Medium, High, Very high or Maximum, for each bot and each coordinator. For bots you can also set it in the bot dialog, and decide whether it is always fixed or whether the coordinator chooses it for each task by difficulty.
 - **Duplicable bots**: turn on *Duplicable* in the bot dialog to let the coordinator run several copies of the same bot at once (up to 3 per group; further tasks are queued). Copies share the bot's chat in the group, where each message shows its copy number (#1, #2…).
 - **Account usage**: at the bottom left you can see how much of your Claude plan you have used in the 5-hour session and in the week, with the time left until reset. It updates by itself; a click refreshes it immediately.
+- **Compact context at**: the slider at the bottom left sets how large a conversation can get (70k to 960k tokens, 120k at first) before its oldest part is summarized. Lower uses less of your plan, higher remembers more detail. It applies to all bots and coordinators from their next message; models with a smaller context window compact earlier.
 - **Permissions**, per bot:
   - *Ask before acting*: a card with **Allow** / **Deny** appears in chat before it modifies files or runs commands.
   - *Automatic edits*: edits files on its own, asks only for commands.

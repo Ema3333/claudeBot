@@ -131,7 +131,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .conn.ok .dot { background: var(--green); }
 
 /* group a dragged bot would be added to */
-.group-block.drop-into { border-radius: 16px; background: var(--hover); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.group-block.drop-into { border-radius: 16px; background: var(--hover); outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* ------------------------------------------------ avatar */
 .avatar {

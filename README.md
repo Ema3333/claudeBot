@@ -1,56 +1,57 @@
 # ClaudeBot
 
-Più agenti Claude che lavorano in contemporanea su una cartella o una repository, con un'interfaccia minimal: a sinistra i gruppi (con i loro bot) e i bot standard, al centro la chat.
+Multiple Claude agents working at the same time on a folder or repository, with a minimal interface: groups (with their bots) and standard bots on the left, the chat in the center.
 
-## Installazione (programma per Windows)
+## Installation (Windows program)
 
-Serve Claude Code già collegato al tuo account (`claude` e poi `/login`, una volta sola): ClaudeBot usa quel login.
+You need Claude Code already connected to your account (`claude` and then `/login`, just once): ClaudeBot uses that login.
 
-1. Apri `dist\ClaudeBot-Setup-1.0.0.exe` e segui l'installazione (non servono permessi di amministratore).
-2. Avvia **ClaudeBot** dal collegamento sul desktop o dal menu Start.
+1. Open `dist\ClaudeBot-Setup-2.0.0.exe` and follow the installation (no administrator permissions needed).
+2. Start **ClaudeBot** from the desktop shortcut or the Start menu.
 
-Il programma non è firmato digitalmente: al primo avvio Windows può mostrare "Windows ha protetto il PC". Clicca **Ulteriori informazioni** e poi **Esegui comunque**.
+The program is not digitally signed: on first launch Windows may show "Windows protected your PC". Click **More info** and then **Run anyway**.
 
-I bot e le chat vengono salvati in `%APPDATA%\ClaudeBot\data`: restano anche se disinstalli o aggiorni il programma.
+Bots and chats are saved in `%APPDATA%\ClaudeBot\data`: they stay even if you uninstall or update the program.
 
-## Per chi modifica il codice
+## For those editing the code
 
-Serve [Node.js](https://nodejs.org) 20 o più recente; la prima volta `npm install`.
+You need [Node.js](https://nodejs.org) 20 or later; the first time, run `npm install`.
 
-- `npm run app` (o doppio clic su `avvia.bat`): apre il programma senza installarlo.
-- `npm run dist`: crea l'installatore in `dist\` (compila in una cartella temporanea fuori da iCloud).
-- `npm start`: versione da browser, su http://localhost:3777 (dati in `data\` dentro il progetto).
+- `npm run app` (or double-click `avvia.bat`): opens the program without installing it.
+- `npm run dist`: creates the installer in `dist\` (builds in a temporary folder outside iCloud).
+- `npm start`: browser version, at http://localhost:3777 (data in `data\` inside the project).
 
-## Cosa si può fare
+## What you can do
 
-- **Gruppi**: si lavora solo nei gruppi. Ogni gruppo ha una cartella condivisa, un **coordinatore** e i bot che scegli (anche nessuno: allora il coordinatore lavora da solo). Scrivi al gruppo e risponde il coordinatore, che divide il lavoro, assegna i compiti ai bot (che lavorano in parallelo), raccoglie i risultati, chiede correzioni se servono e ti riassume tutto. I compiti compaiono come schede nella chat del gruppo.
-- **Bot standard**: li crei una volta, nella loro sezione della barra laterale, e li aggiungi ai gruppi che vuoi (dalla finestra del gruppo o da quella del bot). Ognuno ha un'icona (una forma geometrica con due occhi, di cui scegli forma e colore, oppure un'immagine tua), nome, descrizione facoltativa (il coordinatore la usa per scegliere a chi dare i compiti), modello (Opus, Sonnet, Haiku, Fable), permessi e istruzioni facoltative. Non hanno una cartella: lavorano in quella del gruppo, con una conversazione separata per ogni gruppo. Modificare un bot standard vale in tutti i suoi gruppi.
-- **Chat dei bot nel gruppo**: sotto ogni gruppo, nella barra laterale, ci sono i suoi bot (la freccina li nasconde). Cliccandone uno vedi i compiti ricevuti e il lavoro fatto, e puoi scrivergli direttamente.
-- **Ordine**: trascina gruppi e bot standard nella barra laterale per cambiarne l'ordine.
-- **Intensità di ragionamento**: dal pulsante con le barrette nella barra di scrittura scegli Basso, Medio, Alto, Molto alto o Massimo, per ogni bot e per ogni coordinatore.
-- **Utilizzo dell'account**: in basso a sinistra vedi quanto hai usato del tuo piano Claude nella sessione di 5 ore e nella settimana, con il tempo che manca all'azzeramento. Si aggiorna da solo; un clic lo aggiorna subito.
-- **Permessi**, per bot:
-  - *Chiedi prima di agire*: in chat compare una scheda con **Consenti** / **Nega** prima di modificare file o eseguire comandi.
-  - *Modifiche automatiche*: modifica i file da solo, chiede solo per i comandi.
-  - *Autonomia totale*: non chiede nulla. Usala solo su cartelle di cui hai una copia (per esempio una repo git).
-- **Stop** ferma il turno in corso (nel gruppo anche i compiti assegnati); **Nuova conversazione** nel gruppo fa ripartire da zero coordinatore e bot, nella chat di un bot solo quel bot. I file non vengono toccati.
-- Dalla versione 1.0: i bot esistenti diventano bot standard e restano nei loro gruppi; le loro vecchie chat individuali non compaiono più (i file restano in `data\chats`).
+- **Groups**: work happens only in groups. Each group has a shared folder, a **coordinator** and the bots you choose (even none: then the coordinator works alone). Write to the group and the coordinator replies: it divides the work, assigns tasks to the bots (which work in parallel), collects the results, asks for corrections if needed and summarizes everything for you. Tasks appear as cards in the group chat.
+- **Standard bots**: you create them once, in their own section of the sidebar, and add them to any groups you like (from the group dialog or the bot dialog). Each one has an icon (a geometric shape with two eyes, whose shape and color you choose, or an image of your own), a name, an optional description (the coordinator uses it to choose who gets each task), a model (Opus, Sonnet, Haiku, Fable), permissions and optional instructions. They have no folder: they work in the group's, with a separate conversation for each group. Editing a standard bot applies in all its groups.
+- **Bot chats in the group**: under each group, in the sidebar, are its bots (the small arrow hides them). Click one to see the tasks it received and the work it did, and to write to it directly.
+- **Order**: drag groups and standard bots in the sidebar to reorder them.
+- **Reasoning effort**: with the bars button in the composer, choose Low, Medium, High, Very high or Maximum, for each bot and each coordinator. For bots you can also set it in the bot dialog, and decide whether it is always fixed or whether the coordinator chooses it for each task by difficulty.
+- **Duplicable bots**: turn on *Duplicable* in the bot dialog to let the coordinator run several copies of the same bot at once (up to 5 per group; further tasks are queued). Copies share the bot's chat in the group, where each message shows its copy number (#1, #2…).
+- **Account usage**: at the bottom left you can see how much of your Claude plan you have used in the 5-hour session and in the week, with the time left until reset. It updates by itself; a click refreshes it immediately.
+- **Permissions**, per bot:
+  - *Ask before acting*: a card with **Allow** / **Deny** appears in chat before it modifies files or runs commands.
+  - *Automatic edits*: edits files on its own, asks only for commands.
+  - *Full autonomy*: asks for nothing. Use it only on folders you have a copy of (for example a git repo).
+- **Stop** halts the current turn (in the group, also the assigned tasks); **New conversation** in the group restarts the coordinator and bots from scratch, in a bot's chat only that bot. Files are not touched.
+- From version 1.0: existing bots become standard bots and stay in their groups; their old individual chats no longer appear (the files remain in `data\chats`).
 
-## Come è fatto
+## How it is built
 
-- `electron/main.js`: il programma desktop: finestra, icona, notifiche, scelta cartelle, conferma di chiusura se dei bot stanno lavorando.
-- `lib/server.js`: server locale (Express + WebSocket) che il programma avvia al suo interno, raggiungibile solo da questo computer.
-- `server.js`: avvio della versione da browser.
-- `scripts/build-win.mjs`: crea l'installatore.
-- `lib/agents.js`: esegue gli agenti con il [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview) e dà al coordinatore gli strumenti `list_team`, `assign_task`, `wait_for_tasks`, `task_status`.
-- `lib/engine.js`: sceglie il motore degli agenti: il Claude Code installato sul PC, che si aggiorna da solo e porta gli ultimi modelli, oppure quello incluso nell'SDK se il primo manca o è più vecchio.
-- `lib/usage.js`: legge l'utilizzo del piano Claude (gli stessi dati del comando `/usage` di Claude Code; nell'SDK questa funzione è ancora sperimentale).
-- `lib/store.js`: salva bot, gruppi e chat in `data/` (file JSON; la chat di un bot in un gruppo è `<gruppo>~<bot>.json`).
-- `public/`: interfaccia (HTML, CSS e JavaScript senza build).
+- `electron/main.js`: the desktop program: window, icon, notifications, folder selection, close confirmation if bots are working.
+- `lib/server.js`: local server (Express + WebSocket) that the program starts internally, reachable only from this computer.
+- `server.js`: starts the browser version.
+- `scripts/build-win.mjs`: creates the installer.
+- `lib/agents.js`: runs the agents with the [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview) and gives the coordinator the tools `list_team`, `assign_task`, `wait_for_tasks`, `task_status`.
+- `lib/engine.js`: chooses the agents' engine: the Claude Code installed on the PC, which updates itself and brings the latest models, or the one bundled with the SDK if the former is missing or older.
+- `lib/usage.js`: reads the Claude plan usage (the same data as Claude Code's `/usage` command; in the SDK this feature is still experimental).
+- `lib/store.js`: saves bots, groups and chats in `data/` (JSON files; a bot's chat in a group is `<group>~<bot>.json`).
+- `public/`: interface (HTML, CSS and JavaScript with no build step).
 
-Variabili utili: `PORT` (porta della versione da browser, predefinita 3777), `CLAUDEBOT_DATA` (cartella dei dati), `npm run dev` per riavviare il server da browser a ogni modifica.
+Useful variables: `PORT` (port of the browser version, default 3777), `CLAUDEBOT_DATA` (data folder), `npm run dev` to restart the browser server on every change.
 
-## Da sapere
+## Good to know
 
-- Gli agenti usano il tuo account di Claude Code: il lavoro di più bot in parallelo consuma i limiti d'uso più in fretta.
-- Se due bot modificano lo stesso file nello stesso momento possono pestarsi i piedi: il coordinatore è istruito per evitarlo, ma sui progetti importanti lavora in una repo git.
+- Agents use your Claude Code account: several bots working in parallel consume the usage limits faster.
+- If two bots modify the same file at the same time they can get in each other's way: the coordinator is instructed to avoid this, but for important projects work in a git repo.

@@ -1,8 +1,8 @@
 @echo off
-rem Avvia ClaudeBot come programma (senza installarlo). Per installarlo: npm run dist, poi apri dist\ClaudeBot-Setup-*.exe
+rem Starts ClaudeBot as a program (without installing it). To install it: npm run dist, then open dist\ClaudeBot-Setup-*.exe
 cd /d "%~dp0"
 if not exist node_modules (
-  echo Installo le dipendenze...
+  echo Installing dependencies...
   call npm install
 )
 start "" "%~dp0node_modules\electron\dist\electron.exe" "%~dp0."

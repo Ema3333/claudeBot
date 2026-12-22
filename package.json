@@ -1,7 +1,7 @@
 {
   "name": "claudebot",
-  "version": "1.0.0",
-  "description": "Più agenti Claude in parallelo su una cartella, con gruppi guidati da un coordinatore",
+  "version": "2.0.0",
+  "description": "Multiple Claude agents working in parallel on a folder, in groups led by a coordinator",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js --no-open",

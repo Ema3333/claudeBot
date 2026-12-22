@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,7 +10,7 @@
 </head>
 <body>
   <div class="app">
-    <!-- ============ barra laterale ============ -->
+    <!-- ============ sidebar ============ -->
     <aside class="sidebar">
       <div class="brand">
         <div class="brand-mark"><svg class="face" viewBox="0 0 100 100"><rect x="6" y="6" width="88" height="88" rx="32" fill="#f4f4f5"/><circle cx="36" cy="48" r="7" fill="#0b0b0c"/><circle cx="64" cy="48" r="7" fill="#0b0b0c"/></svg></div>
@@ -18,33 +18,33 @@
       </div>
 
       <div class="new-actions">
-        <button class="pill-btn primary" id="newGroupBtn" type="button" title="Gruppo di bot guidato da un coordinatore">
-          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nuovo gruppo
+        <button class="pill-btn primary" id="newGroupBtn" type="button" title="Group of bots led by a coordinator">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New group
         </button>
-        <button class="pill-btn" id="newBotBtn" type="button" title="Bot standard da aggiungere ai gruppi">
+        <button class="pill-btn" id="newBotBtn" type="button" title="Standard bot to add to groups">
           <svg viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="12" rx="4"/><circle cx="10" cy="13" r="1" fill="currentColor"/><circle cx="14" cy="13" r="1" fill="currentColor"/><path d="M12 7V4"/></svg>Bot
         </button>
       </div>
 
       <div class="lists">
-        <div class="section-label">Gruppi</div>
+        <div class="section-label">Groups</div>
         <ul class="nav-list" id="groupList"></ul>
-        <div class="section-label" title="Bot riutilizzabili: aggiungili ai gruppi">Bot standard</div>
+        <div class="section-label" title="Reusable bots: add them to groups">Standard bots</div>
         <ul class="nav-list" id="botList"></ul>
       </div>
 
-      <div class="usage" id="usage" title="Utilizzo del tuo piano Claude · clicca per aggiornare">
+      <div class="usage" id="usage" title="Your Claude plan usage · click to refresh">
         <div class="usage-head">
-          <span>Utilizzo account</span>
+          <span>Account usage</span>
           <span class="usage-plan" id="usagePlan"></span>
         </div>
-        <div class="usage-rows" id="usageRows"><div class="usage-note">Lettura in corso…</div></div>
+        <div class="usage-rows" id="usageRows"><div class="usage-note">Loading…</div></div>
       </div>
 
-      <div class="conn" id="conn"><span class="dot"></span><span class="conn-text">Connessione…</span></div>
+      <div class="conn" id="conn"><span class="dot"></span><span class="conn-text">Connecting…</span></div>
     </aside>
 
-    <!-- ============ area principale ============ -->
+    <!-- ============ main area ============ -->
     <main class="main" id="main">
       <header class="chat-header" id="chatHeader" hidden>
         <div class="avatar" id="hAvatar"></div>
@@ -53,13 +53,13 @@
           <div class="h-sub" id="hSub"></div>
         </div>
         <div class="h-actions">
-          <button class="icon-btn" id="editBtn" type="button" title="Modifica">
+          <button class="icon-btn" id="editBtn" type="button" title="Edit">
             <svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg>
           </button>
-          <button class="icon-btn" id="resetBtn" type="button" title="Nuova conversazione (cancella la cronologia)">
+          <button class="icon-btn" id="resetBtn" type="button" title="New conversation (clears the history)">
             <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg>
           </button>
-          <button class="icon-btn danger" id="deleteBtn" type="button" title="Elimina">
+          <button class="icon-btn danger" id="deleteBtn" type="button" title="Delete">
             <svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/></svg>
           </button>
         </div>
@@ -72,20 +72,20 @@
 
       <footer class="composer-wrap" id="composerWrap" hidden>
         <form class="composer" id="composer">
-          <textarea id="input" rows="1" placeholder="Scrivi un messaggio…" autocomplete="off"></textarea>
+          <textarea id="input" rows="1" placeholder="Write a message…" autocomplete="off"></textarea>
           <div class="composer-actions">
             <div class="effort" id="model">
-              <button class="effort-btn model-chip" id="modelChip" type="button" title="Modello"></button>
+              <button class="effort-btn model-chip" id="modelChip" type="button" title="Model"></button>
               <div class="effort-menu" id="modelMenu" hidden></div>
             </div>
             <div class="effort" id="effort">
-              <button class="effort-btn" id="effortBtn" type="button" title="Intensità di ragionamento"></button>
+              <button class="effort-btn" id="effortBtn" type="button" title="Reasoning effort"></button>
               <div class="effort-menu" id="effortMenu" hidden></div>
             </div>
-            <button class="round-btn stop" id="stopBtn" type="button" title="Ferma" hidden>
+            <button class="round-btn stop" id="stopBtn" type="button" title="Stop" hidden>
               <svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>
             </button>
-            <button class="round-btn send" id="sendBtn" type="submit" title="Invia (Invio)">
+            <button class="round-btn send" id="sendBtn" type="submit" title="Send (Enter)">
               <svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
             </button>
           </div>
@@ -95,152 +95,175 @@
     </main>
   </div>
 
-  <!-- ============ finestra bot ============ -->
+  <!-- ============ bot dialog ============ -->
   <dialog class="modal" id="botDialog">
     <form method="dialog" class="modal-body" id="botForm">
-      <h2 id="botDialogTitle">Nuovo bot</h2>
-      <p class="modal-sub">Un bot standard si crea una volta e si aggiunge ai gruppi che vuoi: lavora nella cartella del gruppo, con una conversazione separata per ogni gruppo.</p>
+      <h2 id="botDialogTitle">New bot</h2>
+      <p class="modal-sub">Create a standard bot once and add it to any groups you like: it works in the group's folder, with a separate conversation for each group.</p>
 
       <div class="icon-row">
-        <button type="button" class="icon-preview" id="botIconPreview" title="Personalizza icona"></button>
+        <button type="button" class="icon-preview" id="botIconPreview" title="Customize icon"></button>
         <div class="grow">
           <label class="field">
-            <span>Nome</span>
-            <input name="name" maxlength="60" required placeholder="Es. Frontend, Tester, Docs…">
+            <span>Name</span>
+            <input name="name" maxlength="60" required placeholder="E.g. Frontend, Tester, Docs…">
           </label>
         </div>
       </div>
       <div class="icon-picker" id="botIconPicker" hidden></div>
 
       <label class="field">
-        <span>Descrizione <em>(opzionale)</em></span>
-        <input name="description" maxlength="500" placeholder="Di cosa si occupa: il coordinatore lo usa per scegliere a chi dare i compiti">
+        <span>Description <em>(optional)</em></span>
+        <input name="description" maxlength="500" placeholder="What it does: the coordinator uses this to choose who gets each task">
       </label>
 
       <div class="two-cols">
         <label class="field">
-          <span>Modello</span>
+          <span>Model</span>
           <select name="model">
             <option value="haiku">Haiku</option>
             <option value="sonnet">Sonnet</option>
             <option value="opus">Opus</option>
             <option value="fable">Fable</option>
-            <option value="">Predefinito di Claude Code</option>
+            <option value="">Claude Code default</option>
           </select>
         </label>
         <label class="field">
-          <span>Permessi</span>
+          <span>Permissions</span>
           <select name="permissionMode">
-            <option value="ask">Chiedi prima di agire</option>
-            <option value="edits">Modifiche automatiche</option>
-            <option value="full">Autonomia totale</option>
+            <option value="ask">Ask before acting</option>
+            <option value="edits">Automatic edits</option>
+            <option value="full">Full autonomy</option>
           </select>
         </label>
       </div>
       <p class="perm-help" data-perm-help></p>
 
+      <div class="two-cols">
+        <label class="field">
+          <span>Reasoning effort</span>
+          <select name="effort"></select>
+        </label>
+        <label class="field">
+          <span>Effort on tasks</span>
+          <select name="effortAuto">
+            <option value="">Always fixed</option>
+            <option value="1">Chosen by the coordinator</option>
+          </select>
+        </label>
+      </div>
+      <p class="perm-help" id="botEffortHelp"></p>
+
+      <label class="switch-row">
+        <span class="switch-text">
+          <b>Duplicable</b>
+          <small>The coordinator can run several copies of this bot at once (up to 5 per group). Copies use up your plan faster.</small>
+        </span>
+        <input type="checkbox" name="duplicable">
+      </label>
+
       <div class="field" id="botGroupsField">
-        <span>Gruppi <em>(opzionale)</em></span>
+        <span>Groups <em>(optional)</em></span>
         <div class="member-picker" id="botGroupPicker"></div>
       </div>
 
       <details class="advanced">
-        <summary>Istruzioni personalizzate</summary>
-        <textarea name="instructions" rows="4" placeholder="Es. Scrivi sempre i test. Usa TypeScript. Rispondi in italiano."></textarea>
+        <summary>Custom instructions</summary>
+        <textarea name="instructions" rows="4" placeholder="E.g. Always write tests. Use TypeScript. Reply in English."></textarea>
       </details>
 
       <p class="form-error" id="botError"></p>
       <div class="modal-actions">
-        <button type="button" class="pill-btn danger left" id="botDelete" hidden>Elimina</button>
-        <button type="button" class="pill-btn" value="cancel" data-close>Annulla</button>
-        <button type="submit" class="pill-btn primary" id="botSubmit">Crea bot</button>
+        <button type="button" class="pill-btn danger left" id="botDelete" hidden>Delete</button>
+        <button type="button" class="pill-btn" value="cancel" data-close>Cancel</button>
+        <button type="submit" class="pill-btn primary" id="botSubmit">Create bot</button>
       </div>
     </form>
   </dialog>
 
-  <!-- ============ finestra gruppo ============ -->
+  <!-- ============ group dialog ============ -->
   <dialog class="modal" id="groupDialog">
     <form method="dialog" class="modal-body" id="groupForm">
-      <h2 id="groupDialogTitle">Nuovo gruppo</h2>
+      <h2 id="groupDialogTitle">New group</h2>
 
       <div class="icon-row">
-        <button type="button" class="icon-preview" id="groupIconPreview" title="Personalizza icona"></button>
+        <button type="button" class="icon-preview" id="groupIconPreview" title="Customize icon"></button>
         <div class="grow">
           <label class="field">
-            <span>Nome del gruppo</span>
-            <input name="name" maxlength="60" required placeholder="Es. Team sito web">
+            <span>Group name</span>
+            <input name="name" maxlength="60" required placeholder="E.g. Website team">
           </label>
         </div>
       </div>
       <div class="icon-picker" id="groupIconPicker" hidden></div>
 
       <label class="field">
-        <span>Obiettivo <em>(opzionale)</em></span>
-        <input name="description" maxlength="1000" placeholder="Su cosa lavora il gruppo">
+        <span>Goal <em>(optional)</em></span>
+        <input name="description" maxlength="1000" placeholder="What the group works on">
       </label>
 
       <label class="field">
-        <span>Cartella o repository condivisa</span>
+        <span>Shared folder or repository</span>
         <div class="folder-row">
-          <input name="cwd" required placeholder="C:\percorso\del\progetto">
-          <button type="button" class="pill-btn small" data-pick>Sfoglia</button>
+          <input name="cwd" required placeholder="C:\path\to\project">
+          <button type="button" class="pill-btn small" data-pick>Browse</button>
         </div>
       </label>
 
       <div class="field">
-        <span>Bot nel gruppo <em>(il coordinatore assegna loro i compiti)</em></span>
+        <span>Bots in the group <em>(the coordinator assigns them tasks)</em></span>
         <div class="member-picker" id="memberPicker"></div>
       </div>
 
       <div class="coord-box">
-        <div class="coord-title">Coordinatore</div>
+        <div class="coord-title">Coordinator</div>
         <div class="two-cols">
           <label class="field">
-            <span>Nome</span>
-            <input name="coordinatorName" maxlength="60" placeholder="Coordinatore">
+            <span>Name</span>
+            <input name="coordinatorName" maxlength="60" placeholder="Coordinator">
           </label>
           <label class="field">
-            <span>Modello</span>
+            <span>Model</span>
             <select name="model">
               <option value="haiku">Haiku</option>
               <option value="sonnet">Sonnet</option>
               <option value="opus">Opus</option>
               <option value="fable">Fable</option>
-              <option value="">Predefinito di Claude Code</option>
+              <option value="">Claude Code default</option>
             </select>
           </label>
         </div>
         <label class="field">
-          <span>Permessi del coordinatore</span>
+          <span>Coordinator permissions</span>
           <select name="permissionMode">
-            <option value="ask">Chiedi prima di agire</option>
-            <option value="edits">Modifiche automatiche</option>
-            <option value="full">Autonomia totale</option>
+            <option value="ask">Ask before acting</option>
+            <option value="edits">Automatic edits</option>
+            <option value="full">Full autonomy</option>
           </select>
         </label>
         <p class="perm-help" data-perm-help></p>
         <details class="advanced">
-          <summary>Istruzioni per il coordinatore</summary>
-          <textarea name="instructions" rows="3" placeholder="Es. Fai sempre rivedere il codice al Tester prima di chiudere."></textarea>
+          <summary>Coordinator instructions</summary>
+          <textarea name="instructions" rows="3" placeholder="E.g. Always have the Tester review the code before finishing."></textarea>
         </details>
       </div>
 
       <p class="form-error" id="groupError"></p>
       <div class="modal-actions">
-        <button type="button" class="pill-btn" value="cancel" data-close>Annulla</button>
-        <button type="submit" class="pill-btn primary" id="groupSubmit">Crea gruppo</button>
+        <button type="button" class="pill-btn" value="cancel" data-close>Cancel</button>
+        <button type="submit" class="pill-btn primary" id="groupSubmit">Create group</button>
       </div>
     </form>
   </dialog>
 
-  <!-- ============ conferma ============ -->
+  <!-- ============ confirmation ============ -->
   <dialog class="modal small" id="confirmDialog">
     <form method="dialog" class="modal-body">
       <h2 id="confirmTitle"></h2>
       <p class="confirm-text" id="confirmText"></p>
       <div class="modal-actions">
-        <button class="pill-btn" value="no">Annulla</button>
-        <button class="pill-btn danger" value="yes" id="confirmYes">Conferma</button>
+        <button class="pill-btn" value="no">Cancel</button>
+        <button class="pill-btn danger" value="yes" id="confirmYes">Confirm</button>
       </div>
     </form>
   </dialog>

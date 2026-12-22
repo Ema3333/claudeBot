@@ -1,4 +1,4 @@
-// Renderer Markdown minimale e sicuro: tutto il testo viene prima escapato.
+// Minimal, safe Markdown renderer: all text is escaped first.
 const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 function inline(s) {
@@ -29,7 +29,7 @@ export function renderMarkdown(src) {
       while (i < lines.length && !/^\s*```/.test(lines[i])) buf.push(lines[i++]);
       i++;
       out.push(
-        `<div class="code"><div class="code-bar"><span>${esc(fence[1] || 'codice')}</span><button class="copy" type="button">Copia</button></div><pre><code>${esc(buf.join('\n'))}</code></pre></div>`,
+        `<div class="code"><div class="code-bar"><span>${esc(fence[1] || 'code')}</span><button class="copy" type="button">Copy</button></div><pre><code>${esc(buf.join('\n'))}</code></pre></div>`,
       );
       continue;
     }

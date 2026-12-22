@@ -1,5 +1,5 @@
-// ClaudeBot come programma desktop (Electron): avvia il server locale dentro il programma
-// e lo mostra in una finestra propria, con icona, barra del titolo scura e notifiche di Windows.
+// ClaudeBot as a desktop program (Electron): starts the local server inside the program
+// and shows it in its own window, with an icon, dark title bar and Windows notifications.
 import { app, BrowserWindow, dialog, nativeTheme, shell, Menu } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -8,9 +8,9 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
 const ICON = path.join(ROOT, 'build', 'icon.png');
-const PREFERRED_PORT = 47777; // porta fissa: così la pagina ricorda la chat aperta tra un avvio e l'altro
+const PREFERRED_PORT = 47777; // fixed port: this way the page remembers the open chat between launches
 
-app.setAppUserModelId('com.claudebot.app'); // necessario per le notifiche di Windows
+app.setAppUserModelId('com.claudebot.app'); // required for Windows notifications
 nativeTheme.themeSource = 'dark';
 
 if (!app.requestSingleInstanceLock()) {
@@ -20,16 +20,16 @@ if (!app.requestSingleInstanceLock()) {
   let quitting = false;
   let server = null;
 
-  // ---- dati: nella cartella dell'utente (es. %APPDATA%\ClaudeBot\data), mai nella cartella del programma
+  // ---- data: in the user's folder (e.g. %APPDATA%\ClaudeBot\data), never in the program's folder
   const dataDir = process.env.CLAUDEBOT_DATA || path.join(app.getPath('userData'), 'data');
   if (!process.env.CLAUDEBOT_DATA && !fs.existsSync(dataDir)) {
-    // al primo avvio porta con sé i bot creati con la versione da browser, se ci sono
+    // on first launch, bring along the bots created with the browser version, if any
     const old = path.join(ROOT, 'data');
     if (fs.existsSync(path.join(old, 'db.json'))) fs.cpSync(old, dataDir, { recursive: true });
   }
   process.env.CLAUDEBOT_DATA = dataDir;
 
-  // ---- posizione e dimensioni della finestra
+  // ---- window position and size
   const stateFile = path.join(app.getPath('userData'), 'window.json');
   const loadBounds = () => {
     try {
@@ -61,7 +61,7 @@ if (!app.requestSingleInstanceLock()) {
     if (b.maximized) win.maximize();
     win.once('ready-to-show', () => win.show());
 
-    // i link esterni si aprono nel browser, la finestra resta sull'app
+    // external links open in the browser, the window stays on the app
     win.webContents.setWindowOpenHandler(({ url }) => {
       if (/^https?:\/\//.test(url)) shell.openExternal(url);
       return { action: 'deny' };
@@ -73,7 +73,7 @@ if (!app.requestSingleInstanceLock()) {
       }
     });
 
-    // F5 ricarica, Ctrl+Maiusc+I strumenti per sviluppatori, Ctrl +/- zoom
+    // F5 reloads, Ctrl+Shift+I opens developer tools, Ctrl +/- zooms
     win.webContents.on('before-input-event', (e, input) => {
       if (input.type !== 'keyDown') return;
       const ctrl = input.control || input.meta;
@@ -86,19 +86,19 @@ if (!app.requestSingleInstanceLock()) {
       e.preventDefault();
     });
 
-    // chiusura: se qualche bot sta lavorando, chiede conferma
+    // closing: if any bot is working, ask for confirmation
     win.on('close', async (e) => {
       saveBounds();
       if (quitting || !server?.isBusy()) return;
       e.preventDefault();
       const { response } = await dialog.showMessageBox(win, {
         type: 'warning',
-        buttons: ['Chiudi comunque', 'Annulla'],
+        buttons: ['Close anyway', 'Cancel'],
         defaultId: 1,
         cancelId: 1,
         title: 'ClaudeBot',
-        message: 'Alcuni bot stanno ancora lavorando.',
-        detail: 'Se chiudi ClaudeBot il loro lavoro viene interrotto.',
+        message: 'Some bots are still working.',
+        detail: 'If you close ClaudeBot, their work will be interrupted.',
       });
       if (response === 0) {
         quitting = true;
@@ -128,12 +128,12 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(async () => {
     Menu.setApplicationMenu(null);
     try {
-      // import dinamico: CLAUDEBOT_DATA deve essere già impostata quando si carica lo store
+      // dynamic import: CLAUDEBOT_DATA must already be set when the store is loaded
       const mod = await import('../lib/server.js');
       const folder = await import('../lib/folder.js');
       folder.setFolderPicker(async (initial) => {
         const r = await dialog.showOpenDialog(win, {
-          title: 'Scegli la cartella di lavoro',
+          title: 'Choose the working folder',
           defaultPath: initial && fs.existsSync(initial) ? initial : undefined,
           properties: ['openDirectory', 'createDirectory'],
         });
@@ -143,7 +143,7 @@ if (!app.requestSingleInstanceLock()) {
       server = { url, isBusy: mod.isBusy, stopAll: mod.stopAll, flushAll: mod.flushAll };
       await createWindow();
     } catch (err) {
-      dialog.showErrorBox('ClaudeBot non si è avviato', String(err?.stack || err));
+      dialog.showErrorBox('ClaudeBot failed to start', String(err?.stack || err));
       app.quit();
     }
   });

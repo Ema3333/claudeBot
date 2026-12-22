@@ -39,7 +39,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 
 .app { display: flex; height: 100vh; overflow: hidden; }
 
-/* ------------------------------------------------ barra laterale */
+/* ------------------------------------------------ sidebar */
 .sidebar {
   width: 280px;
   flex: none;
@@ -81,7 +81,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 @keyframes pulse { 70% { box-shadow: 0 0 0 7px rgba(74, 222, 128, 0); } 100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); } }
 .empty-list { font-size: 13px; color: var(--faint); padding: 4px 10px 8px; }
 
-/* gruppi con i loro bot e ordine trascinando */
+/* groups with their bots and drag-and-drop ordering */
 .group-block { list-style: none; position: relative; }
 .member-list { list-style: none; margin: 1px 0 4px; padding: 0 0 0 18px; display: flex; flex-direction: column; gap: 1px; position: relative; }
 .member-list::before { content: ""; position: absolute; left: 27px; top: 2px; bottom: 8px; width: 1px; background: var(--border); }
@@ -140,7 +140,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .avatar.shape { background: transparent; border: none; overflow: visible; }
 svg.face { width: 100%; height: 100%; fill: none; stroke: none; display: block; }
 
-/* ------------------------------------------------ pulsanti */
+/* ------------------------------------------------ buttons */
 .pill-btn {
   display: inline-flex; align-items: center; gap: 7px;
   height: 38px; padding: 0 16px; border-radius: 999px;
@@ -164,7 +164,7 @@ svg.face { width: 100%; height: 100%; fill: none; stroke: none; display: block; 
 .icon-btn:hover { background: var(--hover); color: var(--text); }
 .icon-btn.danger:hover { color: var(--red); }
 
-/* ------------------------------------------------ principale */
+/* ------------------------------------------------ main */
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; }
 .chat-header {
   display: flex; align-items: center; gap: 12px;
@@ -183,7 +183,7 @@ svg.face { width: 100%; height: 100%; fill: none; stroke: none; display: block; 
 .messages { flex: 1; overflow-y: auto; scroll-behavior: auto; }
 .thread { max-width: 780px; margin: 0 auto; padding: 26px 24px 30px; display: flex; flex-direction: column; gap: 6px; }
 
-/* stato vuoto stile "hero" */
+/* "hero"-style empty state */
 .hero { display: none; }
 .main.empty .messages { display: flex; flex-direction: column; justify-content: flex-end; }
 .main.empty .hero { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 24px 26px; gap: 10px; }
@@ -205,7 +205,7 @@ svg.face { width: 100%; height: 100%; fill: none; stroke: none; display: block; 
 .welcome p { color: var(--muted); margin: 0 auto 24px; max-width: 460px; }
 .welcome .actions { display: flex; gap: 10px; justify-content: center; }
 
-/* ------------------------------------------------ messaggi */
+/* ------------------------------------------------ messages */
 .msg { display: flex; flex-direction: column; animation: fade .18s ease-out; }
 @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .msg.user { align-items: flex-end; margin: 14px 0 6px; }
@@ -245,7 +245,10 @@ svg.face { width: 100%; height: 100%; fill: none; stroke: none; display: block; 
 @keyframes blink { 50% { opacity: 0; } }
 .meta { font-size: 11.5px; color: var(--faint); margin-top: 6px; }
 
-/* strumenti usati */
+/* which copy of a duplicable bot a message comes from */
+.copy-tag { align-self: flex-start; font-size: 11px; font-weight: 650; color: var(--blue); margin: 4px 0 2px 2px; }
+
+/* tools used */
 .msg.tool { margin: 1px 0; }
 .tool-line {
   display: inline-flex; align-items: center; gap: 8px; max-width: 100%;
@@ -256,12 +259,12 @@ svg.face { width: 100%; height: 100%; fill: none; stroke: none; display: block; 
 .tool-name { font-weight: 600; color: #b7b7bf; white-space: nowrap; }
 .tool-sum { font-family: var(--mono); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 
-/* sistema / errori */
+/* system / errors */
 .msg.system { align-items: center; margin: 8px 0; }
 .msg.system span { font-size: 12px; color: var(--faint); background: var(--panel); padding: 3px 12px; border-radius: 999px; }
 .msg.error .err { background: #241214; border: 1px solid #4a1e22; color: #ffb4b4; border-radius: 14px; padding: 9px 14px; font-size: 13.5px; white-space: pre-wrap; }
 
-/* card: permessi e compiti */
+/* cards: permissions and tasks */
 .card {
   border: 1px solid var(--border-2); background: var(--panel); border-radius: var(--radius);
   padding: 13px 15px; margin: 6px 0; display: flex; flex-direction: column; gap: 8px;
@@ -345,7 +348,7 @@ svg.face { width: 100%; height: 100%; fill: none; stroke: none; display: block; 
 .round-btn.stop svg { fill: currentColor; stroke: none; width: 14px; height: 14px; }
 .composer-hint { max-width: 780px; margin: 7px auto 0; font-size: 11.5px; color: var(--faint); text-align: center; min-height: 16px; }
 
-/* ------------------------------------------------ finestre */
+/* ------------------------------------------------ dialogs */
 .modal {
   border: 1px solid var(--border-2); border-radius: 24px; padding: 0; background: var(--panel); color: var(--text);
   width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 40px);
@@ -394,6 +397,15 @@ svg.face { width: 100%; height: 100%; fill: none; stroke: none; display: block; 
 .ap-foot { display: flex; gap: 8px; justify-content: flex-end; padding-top: 2px; }
 .perm-help { margin: -6px 2px 0; font-size: 12px; color: var(--muted); }
 .perm-help.warn { color: var(--orange); }
+.switch-row { display: flex; align-items: center; gap: 16px; padding: 12px 14px; border: 1px solid var(--border-2); border-radius: 14px; background: var(--bg); cursor: pointer; }
+.switch-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.switch-text b { font-size: 13px; font-weight: 550; color: #c4c4cb; }
+.switch-text small { font-size: 12px; color: var(--muted); }
+.switch-row input { appearance: none; flex: none; width: 38px; height: 22px; margin: 0; border-radius: 999px; background: var(--border-2); position: relative; cursor: pointer; transition: background .15s; }
+.switch-row input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: transform .15s, background .15s; }
+.switch-row input:checked { background: var(--accent); }
+.switch-row input:checked::after { transform: translateX(16px); background: var(--accent-text); }
+.switch-row input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .advanced summary { font-size: 13px; color: var(--muted); cursor: pointer; user-select: none; }
 .advanced summary:hover { color: var(--text); }
 .member-picker { display: flex; flex-wrap: wrap; gap: 8px; }

@@ -1,5 +1,5 @@
-// Crea l'installatore Windows (dist/ClaudeBot-Setup-<versione>.exe).
-// Compila in una cartella temporanea fuori da iCloud e copia nel progetto solo l'installatore.
+// Creates the Windows installer (dist/ClaudeBot-Setup-<version>.exe).
+// Builds in a temporary folder outside iCloud and copies only the installer into the project.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -22,7 +22,7 @@ await build({
     copyright: 'ClaudeBot',
     directories: { output: OUT, buildResources: 'build' },
     files: ['electron/**', 'lib/**', 'public/**', 'build/icon.png', 'package.json'],
-    // l'SDK avvia il suo claude.exe: dentro un archivio asar Windows non potrebbe eseguirlo
+    // the SDK launches its own claude.exe: inside an asar archive Windows could not run it
     asar: false,
     npmRebuild: false,
     win: { target: [{ target: 'nsis', arch: ['x64'] }], icon: 'build/icon.png' },
@@ -43,5 +43,5 @@ await build({
 fs.mkdirSync(DIST, { recursive: true });
 const setups = fs.readdirSync(OUT).filter((f) => /^ClaudeBot-Setup-.*\.exe$/.test(f));
 for (const f of setups) fs.copyFileSync(path.join(OUT, f), path.join(DIST, f));
-console.log(`\nInstallatore pronto: ${setups.map((f) => path.join(DIST, f)).join(', ')}`);
-console.log(`(file intermedi in ${OUT}, si possono cancellare)`);
+console.log(`\nInstaller ready: ${setups.map((f) => path.join(DIST, f)).join(', ')}`);
+console.log(`(intermediate files in ${OUT}, safe to delete)`);

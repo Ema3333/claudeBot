@@ -14,6 +14,7 @@ const S = {
   groups: [],
   status: { busy: {}, waiting: {}, pendingPermissions: [] },
   usage: null,
+  models: {}, // generic model name -> exact model id
   current: localStorage.getItem('claudebot.current') || null,
   messages: [],
   nodes: new Map(), // message id -> element
@@ -109,6 +110,17 @@ function modelName(id) {
   if (!m) return MODEL_LABELS[id] ?? id;
   const fam = m[1][0].toUpperCase() + m[1].slice(1);
   return `${fam} ${m[2]}${m[3] ? `.${m[3]}` : ''}`;
+}
+
+/** Model name with its version ("opus" → "Opus 5.6"); just the family until the engine has reported it. */
+const aliasName = (alias) => modelName(S.models[alias]) || (MODEL_LABELS[alias] ?? alias);
+
+/** Shows the versions in the model menus of the bot and group dialogs. */
+function renderModelOptions() {
+  for (const o of document.querySelectorAll('select[name="model"] option')) {
+    if (o.value) o.textContent = aliasName(o.value);
+    else o.textContent = `Claude Code default${S.models[''] ? ` (${aliasName('')})` : ''}`;
+  }
 }
 
 function fmtDuration(ms) {
@@ -768,6 +780,12 @@ function handleEvent(e) {
       scheduleRender(m.id);
       break;
     }
+    case 'models': {
+      S.models = e.models;
+      renderModelOptions();
+      renderModel();
+      break;
+    }
     case 'usage': {
       S.usage = e.usage;
       renderUsage();
@@ -1193,15 +1211,17 @@ groupForm.addEventListener('submit', async (e) => {
 
 /**
  * Model label in the composer bar: the model chosen for the bot (or for the coordinator),
- * with the exact version taken from the last response in this chat when it matches.
+ * always with its version. For "Default" the last response in this chat wins, because Claude Code's
+ * own settings can change it; it is also the fallback until the engine reports the versions.
  */
 function renderModel() {
   const info = chatInfo(S.current);
   if (!info) return;
   const alias = info.item.model ?? '';
   const last = [...S.messages].reverse().find((m) => m.meta?.model);
-  const exact = last && (!alias || last.meta.model.includes(alias)) ? modelName(last.meta.model) : '';
-  const label = exact || MODEL_LABELS[alias] || alias;
+  const used = last && (!alias || last.meta.model.includes(alias)) ? modelName(last.meta.model) : '';
+  const nameOf = (key) => (key === alias && used && (!key || !S.models[key]) ? used : aliasName(key));
+  const label = nameOf(alias);
   const chip = $('#modelChip');
   chip.innerHTML = `<svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.4L20 10l-5.8 1.6L12 17l-2.2-5.4L4 10l5.8-1.6z"/></svg><span>${esc(label)}</span>`;
   chip.title = info.isGroup
@@ -1213,7 +1233,7 @@ function renderModel() {
   for (const [key, desc] of MODELS) {
     const b = el('button', `effort-opt${key === alias ? ' on' : ''}`);
     b.type = 'button';
-    b.innerHTML = `<span class="eo-text"><b>${esc(MODEL_LABELS[key])}</b><small>${esc(desc)}</small></span>`;
+    b.innerHTML = `<span class="eo-text"><b>${esc(key || nameOf(key) === MODEL_LABELS[key] ? nameOf(key) : `Default (${nameOf(key)})`)}</b><small>${esc(desc)}</small></span>`;
     b.onclick = async () => {
       menu.hidden = true;
       if (key === alias) return;

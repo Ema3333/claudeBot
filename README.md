@@ -46,6 +46,7 @@ You need [Node.js](https://nodejs.org) 20 or later; the first time, run `npm ins
 - `lib/agents.js`: runs the agents with the [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview) and gives the coordinator the tools `list_team`, `assign_task`, `wait_for_tasks`, `task_status`.
 - `lib/engine.js`: chooses the agents' engine: the Claude Code installed on the PC, which updates itself and brings the latest models, or the one bundled with the SDK if the former is missing or older.
 - `lib/usage.js`: reads the Claude plan usage (the same data as Claude Code's `/usage` command; in the SDK this feature is still experimental).
+- `lib/models.js`: keeps the exact version of each model (e.g. Opus 5.6), as reported by the engine.
 - `lib/store.js`: saves bots, groups and chats in `data/` (JSON files; a bot's chat in a group is `<group>~<bot>.json`).
 - `public/`: interface (HTML, CSS and JavaScript with no build step).
 

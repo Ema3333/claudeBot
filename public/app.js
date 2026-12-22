@@ -596,7 +596,7 @@ function renderTask(m) {
       ? el('span', 'status-chip run', '<span class="spinner"></span>Working')
       : m.status === 'done'
         ? el('span', 'status-chip ok', 'Completed')
-        : el('span', 'status-chip no', esc(m.status));
+        : el('span', 'status-chip no', esc({ interrupted: 'Interrupted', error: 'Error' }[m.status] || m.status));
   head.append(chip);
   node.append(head);
   const t = el('div', 'task-text');

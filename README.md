@@ -28,13 +28,14 @@ You need [Node.js](https://nodejs.org) 20 or later; the first time, run `npm ins
 - **Bot chats in the group**: under each group, in the sidebar, are its bots (the small arrow hides them). Click one to see the tasks it received and the work it did, and to write to it directly.
 - **Order**: drag groups, standard bots and the bots inside a group in the sidebar to reorder them.
 - **Reasoning effort**: with the bars button in the composer, choose Low, Medium, High, Very high or Maximum, for each bot and each coordinator. For bots you can also set it in the bot dialog, and decide whether it is always fixed or whether the coordinator chooses it for each task by difficulty.
-- **Duplicable bots**: turn on *Duplicable* in the bot dialog to let the coordinator run several copies of the same bot at once (up to 5 per group; further tasks are queued). Copies share the bot's chat in the group, where each message shows its copy number (#1, #2…).
+- **Duplicable bots**: turn on *Duplicable* in the bot dialog to let the coordinator run several copies of the same bot at once (up to 3 per group; further tasks are queued). Copies share the bot's chat in the group, where each message shows its copy number (#1, #2…).
 - **Account usage**: at the bottom left you can see how much of your Claude plan you have used in the 5-hour session and in the week, with the time left until reset. It updates by itself; a click refreshes it immediately.
 - **Permissions**, per bot:
   - *Ask before acting*: a card with **Allow** / **Deny** appears in chat before it modifies files or runs commands.
   - *Automatic edits*: edits files on its own, asks only for commands.
   - *Full autonomy*: asks for nothing. Use it only on folders you have a copy of (for example a git repo).
 - **Stop** halts the current turn (in the group, also the assigned tasks); **New conversation** in the group restarts the coordinator and bots from scratch, in a bot's chat only that bot. Files are not touched.
+- **Saving tokens**: the coordinator sees each bot's model, relative cost and description, and picks the cheapest one that can do each task; it creates as few tasks as possible, and at most 3 run at once in a group. After a stop, an error or the usage limit, write "go on": the interrupted tasks resume from their own conversation instead of starting over, even after restarting the program.
 - From version 1.0: existing bots become standard bots and stay in their groups; their old individual chats no longer appear (the files remain in `data\chats`).
 
 ## How it is built
@@ -43,7 +44,7 @@ You need [Node.js](https://nodejs.org) 20 or later; the first time, run `npm ins
 - `lib/server.js`: local server (Express + WebSocket) that the program starts internally, reachable only from this computer.
 - `server.js`: starts the browser version.
 - `scripts/build-win.mjs`: creates the installer.
-- `lib/agents.js`: runs the agents with the [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview) and gives the coordinator the tools `list_team`, `assign_task`, `wait_for_tasks`, `task_status`.
+- `lib/agents.js`: runs the agents with the [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview) and gives the coordinator the tools `list_team`, `assign_task`, `continue_task`, `wait_for_tasks`, `task_status`.
 - `lib/engine.js`: chooses the agents' engine: the Claude Code installed on the PC, which updates itself and brings the latest models, or the one bundled with the SDK if the former is missing or older.
 - `lib/usage.js`: reads the Claude plan usage (the same data as Claude Code's `/usage` command; in the SDK this feature is still experimental).
 - `lib/models.js`: keeps the exact version of each model (e.g. Opus 5.6), as reported by the engine.
